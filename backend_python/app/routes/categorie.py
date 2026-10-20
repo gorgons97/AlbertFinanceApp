@@ -90,12 +90,12 @@ def crea_categoria(
     if not nome:
         raise HTTPException(status_code=400, detail="Il nome non puo' essere vuoto")
 
-    # Controlla se esiste gia' per questo utente
-    for cat in user.categorie:
-        if cat.nome.lower() == nome.lower():
-            raise HTTPException(status_code=400, detail="Categoria gia' esistente")
-
     tipo_int = _tipo_int(data.tipo)
+
+    # Controlla se esiste gia' per questo utente (stesso nome e stesso tipo)
+    for cat in user.categorie:
+        if cat.nome.lower() == nome.lower() and cat.tipo == tipo_int:
+            raise HTTPException(status_code=400, detail="Categoria gia' esistente")
 
     # Cerca se esiste gia' una categoria globale con stesso nome e tipo
     existing = db.query(Categoria).filter(
@@ -138,7 +138,7 @@ def modifica_categoria(
     nuovo_tipo = _tipo_int(data.tipo)
 
     for c in user.categorie:
-        if c.id_categoria != categoria_id and c.nome.lower() == nome.lower():
+        if c.id_categoria != categoria_id and c.nome.lower() == nome.lower() and c.tipo == nuovo_tipo:
             raise HTTPException(status_code=400, detail="Categoria gia' esistente")
 
     # Verifica se la categoria attuale e' condivisa con altri utenti o usata da transazioni altrui
@@ -209,6 +209,19 @@ def rimuovi_categoria(
     if cat not in user.categorie:
         raise HTTPException(status_code=403, detail="Categoria non associata al tuo account")
 
+    nome_cat = cat.nome
     user.categorie.remove(cat)
+    db.flush()
+
+    # Se la categoria non e' piu' associata ad alcun utente ne' referenziata da transazioni, rimuovila
+    ancora_associata = db.query(utenti_categorie).filter(
+        utenti_categorie.c.id_categoria == categoria_id
+    ).count() > 0
+    ancora_usata = db.query(Transazione).filter(
+        Transazione.id_categoria == categoria_id
+    ).count() > 0
+    if not ancora_associata and not ancora_usata:
+        db.delete(cat)
+
     db.commit()
-    return {"message": f"Categoria '{cat.nome}' rimossa"}
+    return {"message": f"Categoria '{nome_cat}' rimossa"}
