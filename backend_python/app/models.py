@@ -46,14 +46,6 @@ utenti_portafogli = Table(
     Column("data_aggiunta", DateTime(timezone=True), server_default=func.now()),
 )
 
-# Tabella di join N:N tra Utente e Categoria
-utenti_categorie = Table(
-    "utenti_categorie",
-    Base.metadata,
-    Column("id_utente", Integer, ForeignKey("utenti.id_utente", ondelete="CASCADE"), primary_key=True),
-    Column("id_categoria", Integer, ForeignKey("categorie.id_categoria", ondelete="CASCADE"), primary_key=True),
-)
-
 
 class Utente(Base):
     __tablename__ = "utenti"
@@ -67,10 +59,10 @@ class Utente(Base):
     data_creazione = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relazioni
-    portafogli = relationship("Portafoglio", secondary=utenti_portafogli, back_populates="utenti")
-    categorie  = relationship("Categoria", secondary=utenti_categorie, back_populates="utenti")
+    portafogli  = relationship("Portafoglio", secondary=utenti_portafogli, back_populates="utenti")
+    categorie   = relationship("Categoria", back_populates="utente", cascade="all, delete-orphan")
     transazioni = relationship("Transazione", back_populates="utente")
-    notifiche = relationship("Notifica", back_populates="utente", foreign_keys="Notifica.id_utente")
+    notifiche   = relationship("Notifica", back_populates="utente", foreign_keys="Notifica.id_utente")
 
 
 class Portafoglio(Base):
@@ -89,15 +81,20 @@ class Portafoglio(Base):
 
 class Categoria(Base):
     __tablename__ = "categorie"
-    __table_args__ = (UniqueConstraint('nome', 'tipo', name='categorie_nome_tipo_key'),)
+    __table_args__ = (
+        UniqueConstraint('id_utente', 'nome', 'tipo', name='categorie_utente_nome_tipo_key'),
+    )
 
-    id_categoria = Column(Integer, primary_key=True, index=True)
-    nome         = Column(String(100), nullable=False)
-    tipo         = Column(SmallInteger, nullable=False, default=1)  # 1=spesa, 2=guadagno, 3=trasferimento
+    id_categoria       = Column(Integer, primary_key=True, index=True)
+    id_utente          = Column(Integer, ForeignKey("utenti.id_utente", ondelete="CASCADE"), nullable=True, index=True)
+    nome               = Column(String(100), nullable=False)
+    tipo               = Column(SmallInteger, nullable=False, default=1)  # 1=spesa, 2=guadagno, 3=trasferimento
+    id_categoria_padre = Column(Integer, ForeignKey("categorie.id_categoria", ondelete="CASCADE"), nullable=True, index=True)
 
     # Relazioni
-    utenti      = relationship("Utente", secondary=utenti_categorie, back_populates="categorie")
-    transazioni = relationship("Transazione", back_populates="categoria")
+    utente         = relationship("Utente", back_populates="categorie")
+    padre          = relationship("Categoria", remote_side=[id_categoria], backref="sottocategorie")
+    transazioni    = relationship("Transazione", back_populates="categoria")
 
 
 class Transazione(Base):

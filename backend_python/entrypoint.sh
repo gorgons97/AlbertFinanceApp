@@ -15,8 +15,9 @@ done
 
 echo "Il database è disponibile! Avvio la creazione delle tabelle..."
 
-# Esegue lo script Python per la creazione delle tabelle (tutti i modelli)
+# Esegue lo script Python per la creazione delle tabelle (tutti i modelli) e le migrazioni idempotenti
 python -c "from app.database import Base, engine; from app.models import Utente, Portafoglio, Categoria, Transazione; Base.metadata.create_all(bind=engine)"
+python -m app.migrations
 
 echo "Tabelle create. Avvio del server..."
 

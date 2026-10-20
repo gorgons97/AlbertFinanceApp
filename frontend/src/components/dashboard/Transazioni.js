@@ -255,7 +255,11 @@ const Transazioni = () => {
                         <div className="transazioni-form-row">
                             <select className="transazioni-input transazioni-input-categoria" value={formCategoria}
                                 onChange={e => setFormCategoria(e.target.value)}>
-                                {catDisp.map(c => <option key={c.id_categoria} value={c.id_categoria}>{c.nome}</option>)}
+                                {catDisp.map(c => (
+                                    <option key={c.id_categoria} value={c.id_categoria}>
+                                        {c.id_categoria_padre ? `↳ ${c.nome} (${c.nome_categoria_padre})` : c.nome}
+                                    </option>
+                                ))}
                             </select>
                             <input type="text" className="transazioni-input transazioni-input-descrizione" placeholder={t("Descrizione")}
                                 value={formDescrizione} onChange={e => setFormDescrizione(e.target.value)} maxLength={200} />
@@ -301,7 +305,11 @@ const Transazioni = () => {
                         <select className="transazioni-filter-input" value={filterCategoria}
                             onChange={e => { setFilterCategoria(e.target.value); caricaTransazioni({ id_categoria: e.target.value }); }}>
                             <option value="">{t("Tutte")}</option>
-                            {categorie.map(c => <option key={c.id_categoria} value={c.id_categoria}>{TIPI_ICONE[c.tipo] || ''} {c.nome}</option>)}
+                            {categorie.map(c => (
+                                <option key={c.id_categoria} value={c.id_categoria}>
+                                    {TIPI_ICONE[c.tipo] || ''} {c.id_categoria_padre ? `↳ ${c.nome} (${c.nome_categoria_padre})` : c.nome}
+                                </option>
+                            ))}
                         </select>
                     </label>
                     <label className="transazioni-filter-field">
@@ -341,7 +349,11 @@ const Transazioni = () => {
                                         {portafogli.map(p => <option key={p.id_portafoglio} value={p.id_portafoglio}>{p.nome}</option>)}
                                     </select>
                                     <select value={editCatId} onChange={e => setEditCatId(e.target.value)}>
-                                        {editCatDisp.map(c => <option key={c.id_categoria} value={c.id_categoria}>{c.nome}</option>)}
+                                        {editCatDisp.map(c => (
+                                            <option key={c.id_categoria} value={c.id_categoria}>
+                                                {c.id_categoria_padre ? `↳ ${c.nome} (${c.nome_categoria_padre})` : c.nome}
+                                            </option>
+                                        ))}
                                     </select>
                                     <input type="number" value={editImporto} onChange={e => setEditImporto(e.target.value)} step="0.01" min="0.01" />
                                     <input type="text" value={editDesc} onChange={e => setEditDesc(e.target.value)} placeholder={t("Descrizione")} maxLength={200} />
