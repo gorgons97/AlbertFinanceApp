@@ -28,6 +28,11 @@ class EliminaTransazioniFiltrateRequest(BaseModel):
 
 def _verifica_password(password: str, user: Utente) -> None:
     """Verifica che la password fornita corrisponda a quella dell'utente."""
+    if not user.password_hash:
+        raise HTTPException(
+            status_code=400,
+            detail="Account registrato tramite provider esterno: nessuna password locale impostata",
+        )
     if not password:
         raise HTTPException(status_code=400, detail="Inserisci la password per confermare")
     if not pwd_context.verify(password, user.password_hash):
