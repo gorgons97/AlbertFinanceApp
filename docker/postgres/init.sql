@@ -33,22 +33,17 @@ CREATE TABLE utenti_portafogli (
 );
 
 -- Tabella Categoria (tipo: 1=spesa 2=guadagno 3=trasferimento)
--- UNIQUE composto (nome, tipo): permette stessa categoria con tipo diverso (es. "Altro" spesa e "Altro" guadagno)
+-- Ogni categoria appartiene direttamente a un utente (id_utente) e può avere una categoria madre (id_categoria_padre)
 CREATE TABLE categorie (
     id_categoria SERIAL PRIMARY KEY,
+    id_utente INT REFERENCES utenti(id_utente) ON DELETE CASCADE,
     nome VARCHAR(100) NOT NULL,
     tipo SMALLINT NOT NULL DEFAULT 1,
-    UNIQUE (nome, tipo)
+    id_categoria_padre INT REFERENCES categorie(id_categoria) ON DELETE CASCADE,
+    CONSTRAINT categorie_utente_nome_tipo_key UNIQUE (id_utente, nome, tipo)
 );
-
--- Tabella di collegamento Utente <-> Categoria
-CREATE TABLE utenti_categorie (
-    id_utente INT NOT NULL,
-    id_categoria INT NOT NULL,
-    PRIMARY KEY (id_utente, id_categoria),
-    FOREIGN KEY (id_utente) REFERENCES utenti(id_utente) ON DELETE CASCADE,
-    FOREIGN KEY (id_categoria) REFERENCES categorie(id_categoria) ON DELETE CASCADE
-);
+CREATE INDEX ix_categorie_id_utente ON categorie(id_utente);
+CREATE INDEX ix_categorie_id_categoria_padre ON categorie(id_categoria_padre);
 
 -- Tabella Transazione (tipo: 1=spesa 2=guadagno 3=trasferimento)
 CREATE TABLE transazioni (

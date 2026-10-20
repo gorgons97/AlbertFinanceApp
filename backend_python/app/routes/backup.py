@@ -147,11 +147,15 @@ async def importa_backup(
 
     for idx, row in enumerate(rows):
         # Col 0: data, Col 1: conto, Col 2: categoria, Col 3: nota, Col 4: importo, Col 5: tipo
+        # Col 6 (opzionale, ultima colonna): categoria madre (se presente, Col 2 è la sottocategoria)
         nome_conto = str(row[1]).strip() if row[1] else ""
-        nome_cat = str(row[2]).strip() if row[2] else ""
+        nome_cat = str(row[2]).strip().capitalize() if row[2] else ""
         nota = str(row[3]).strip() if row[3] else ""
         importo = _parse_importo(row[4])
         tipo_str = str(row[5]).strip().lower() if row[5] else "spesa"
+        nome_cat_madre = ""
+        if len(row) >= 7 and row[6] is not None and str(row[6]).strip():
+            nome_cat_madre = str(row[6]).strip().capitalize()
 
         if not nome_conto or importo <= 0:
             _debug(f"  riga {idx}: saltata (conto='{nome_conto}' importo={importo})")
@@ -187,23 +191,57 @@ async def importa_backup(
         portafogli_toccati.add(pf.id_portafoglio)
 
         if tipo_tr != 3:
-            # Categoria: crea se non esiste
-            key_cat = (nome_cat.lower(), tipo_tr)
+            # Gestione eventuale Categoria Madre (ultima colonna) + Categoria/Sottocategoria per l'utente corrente
+            padre_cat = None
+            if nome_cat_madre and nome_cat_madre.lower() != nome_cat.lower():
+                key_madre = (nome_cat_madre.lower(), tipo_tr, None)
+                if key_madre not in cat_cache:
+                    existing_madre = db.query(Categoria).filter(
+                        Categoria.id_utente == user.id_utente,
+                        Categoria.nome.ilike(nome_cat_madre),
+                        Categoria.tipo == tipo_tr,
+                    ).first()
+                    if existing_madre:
+                        padre_cat = existing_madre
+                    else:
+                        padre_cat = Categoria(
+                            id_utente=user.id_utente,
+                            nome=nome_cat_madre,
+                            tipo=tipo_tr,
+                            id_categoria_padre=None,
+                        )
+                        db.add(padre_cat)
+                        db.flush()
+                        created_cat += 1
+                        _debug(f"  riga {idx}: CREATA categoria madre '{nome_cat_madre}' tipo={tipo_tr}")
+                    cat_cache[key_madre] = padre_cat
+                padre_cat = cat_cache[key_madre]
+
+            # Categoria (o sottocategoria se padre_cat è valorizzato): crea per l'utente se non esiste
+            padre_id = padre_cat.id_categoria if padre_cat else None
+            tipo_effettivo = padre_cat.tipo if padre_cat else tipo_tr
+            key_cat = (nome_cat.lower(), tipo_effettivo, padre_id)
             if key_cat not in cat_cache:
                 existing = db.query(Categoria).filter(
+                    Categoria.id_utente == user.id_utente,
                     Categoria.nome.ilike(nome_cat),
-                    Categoria.tipo == tipo_tr
+                    Categoria.tipo == tipo_effettivo,
                 ).first()
                 if existing:
                     cat = existing
-                    if cat not in user.categorie:
-                        user.categorie.append(cat)
+                    if padre_id is not None and cat.id_categoria_padre is None and cat.id_categoria != padre_id:
+                        cat.id_categoria_padre = padre_id
                 else:
-                    cat = Categoria(nome=nome_cat, tipo=tipo_tr)
-                    db.add(cat); db.flush()
-                    user.categorie.append(cat)
+                    cat = Categoria(
+                        id_utente=user.id_utente,
+                        nome=nome_cat,
+                        tipo=tipo_effettivo,
+                        id_categoria_padre=padre_id,
+                    )
+                    db.add(cat)
+                    db.flush()
                     created_cat += 1
-                    _debug(f"  riga {idx}: CREATA categoria '{nome_cat}' tipo={tipo_tr}")
+                    _debug(f"  riga {idx}: CREATA categoria '{nome_cat}' (madre={padre_id}) tipo={tipo_effettivo}")
                 cat_cache[key_cat] = cat
             cat = cat_cache[key_cat]
         else:
@@ -371,7 +409,7 @@ def esporta_backup(
 
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["Data", "Conto", "Categoria", "Descrizione", "Importo", "Tipo"])
+    writer.writerow(["Data", "Conto", "Categoria", "Descrizione", "Importo", "Tipo", "Categoria Madre"])
 
     # Separiamo le transazioni normali da quelle di trasferimento
     normali = []
@@ -387,8 +425,11 @@ def esporta_backup(
         else:
             normali.append(t)
 
-    # Esportiamo le transazioni normali
+    # Esportiamo le transazioni normali (con la Categoria Madre nell'ultima colonna se presente)
     for t in normali:
+        nome_madre = ""
+        if t.categoria and t.categoria.padre:
+            nome_madre = t.categoria.padre.nome
         writer.writerow([
             str(t.data_transazione) if t.data_transazione else "",
             t.portafoglio.nome if t.portafoglio else "",
@@ -396,6 +437,7 @@ def esporta_backup(
             t.descrizione or "",
             str(float(t.importo)) if t.importo else "0",
             TIPO_TRANSAZIONE.get(t.tipo, 'spesa'),
+            nome_madre,
         ])
 
     # Raggruppiamo i trasferimenti per (data, importo, descrizione)
@@ -429,6 +471,7 @@ def esporta_backup(
                 descrizione,
                 importo,
                 "trasferimento",
+                "",                     # Categoria Madre vuota per i trasferimenti
             ])
 
     output.seek(0)
