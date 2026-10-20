@@ -289,7 +289,17 @@ const Impostazioni = ({ onLogout }) => {
             const res = await api.post(`/api/eliminazione/${elimModal.tipo}`, { password: elimPw });
             setElimMsg(t(res.data.message || 'Operazione completata')); setElimOk(true);
             if (elimModal.tipo === 'utente' && onLogout) {
-                setTimeout(() => onLogout(), 1200);
+                setElimModal(null);
+                setTimeout(() => onLogout(), 500);
+            } else {
+                if (elimModal.tipo === 'portafogli') {
+                    api.get('/api/portafogli/').then(r => setPortafogli(r.data)).catch(() => {});
+                } else if (elimModal.tipo === 'categorie') {
+                    api.get('/api/categorie/').then(r => setCategorie(r.data)).catch(() => {});
+                }
+                setElimModal(null);
+                setElimPw('');
+                setElimMsg('');
             }
         } catch (err) {
             setElimMsg(t(trd(err.response?.data?.detail) || "Errore durante l'eliminazione"));
@@ -321,6 +331,9 @@ const Impostazioni = ({ onLogout }) => {
             }
             const res = await api.post('/api/eliminazione/transazioni/filtrate', body);
             setElimTransMsg(t(res.data.message || 'Operazione completata')); setElimTransOk(true);
+            setElimTransOpen(false);
+            setElimTransPw('');
+            setElimTransMsg('');
         } catch (err) {
             setElimTransMsg(t(trd(err.response?.data?.detail) || "Errore durante l'eliminazione"));
         } finally {
