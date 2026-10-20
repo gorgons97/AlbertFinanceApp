@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, validator
 from ..database import get_db
-from ..models import Categoria, Utente, TIPO_CATEGORIA, TIPO_CATEGORIA_REV
+from ..models import Categoria, Transazione, Utente, utenti_categorie, TIPO_CATEGORIA, TIPO_CATEGORIA_REV
 from .auth import get_current_user
 
 router = APIRouter()
@@ -135,19 +135,62 @@ def modifica_categoria(
     if not nome:
         raise HTTPException(status_code=400, detail="Il nome non puo' essere vuoto")
 
+    nuovo_tipo = _tipo_int(data.tipo)
+
     for c in user.categorie:
         if c.id_categoria != categoria_id and c.nome.lower() == nome.lower():
             raise HTTPException(status_code=400, detail="Categoria gia' esistente")
 
-    existing = db.query(Categoria).filter(
+    # Verifica se la categoria attuale e' condivisa con altri utenti o usata da transazioni altrui
+    altri_utenti = db.query(utenti_categorie).filter(
+        utenti_categorie.c.id_categoria == categoria_id,
+        utenti_categorie.c.id_utente != user.id_utente,
+    ).count()
+    altre_transazioni = db.query(Transazione).filter(
+        Transazione.id_categoria == categoria_id,
+        Transazione.id_utente != user.id_utente,
+    ).count()
+    is_condivisa = (altri_utenti > 0) or (altre_transazioni > 0)
+
+    # Cerca se esiste gia' una categoria globale con il nuovo (nome, tipo)
+    existing_target = db.query(Categoria).filter(
         Categoria.nome.ilike(nome),
-        Categoria.id_categoria != categoria_id
+        Categoria.tipo == nuovo_tipo,
+        Categoria.id_categoria != categoria_id,
     ).first()
-    if existing:
-        raise HTTPException(status_code=400, detail="Esiste gia' una categoria con questo nome")
+
+    if is_condivisa or existing_target is not None:
+        if existing_target is not None:
+            target_cat = existing_target
+        else:
+            target_cat = Categoria(nome=nome, tipo=nuovo_tipo)
+            db.add(target_cat)
+            db.flush()
+
+        if target_cat not in user.categorie:
+            user.categorie.append(target_cat)
+
+        # Aggiorna le transazioni dell'utente corrente verso la nuova categoria
+        db.query(Transazione).filter(
+            Transazione.id_utente == user.id_utente,
+            Transazione.id_categoria == categoria_id,
+        ).update({Transazione.id_categoria: target_cat.id_categoria}, synchronize_session=False)
+
+        # Scollega l'utente corrente dalla categoria precedente
+        if cat in user.categorie:
+            user.categorie.remove(cat)
+        db.flush()
+
+        # Se la vecchia categoria non era condivisa ed e' rimasta orfana, rimuovila
+        if not is_condivisa:
+            db.delete(cat)
+
+        db.commit()
+        db.refresh(target_cat)
+        return _categoria_to_out(target_cat)
 
     cat.nome = nome
-    cat.tipo = _tipo_int(data.tipo)
+    cat.tipo = nuovo_tipo
     db.commit()
     db.refresh(cat)
     return _categoria_to_out(cat)
