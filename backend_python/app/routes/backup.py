@@ -40,6 +40,56 @@ def _parse_importo(v):
     except: return 0.0
 
 
+# Righe di esempio: Data, Conto, Categoria, Descrizione, Importo, Tipo
+# Tipo: spesa | guadagno | trasferimento (in questo caso "Categoria" = conto di arrivo)
+_ESEMPIO_HEADER = ["Data", "Conto", "Categoria", "Descrizione", "Importo", "Tipo"]
+_ESEMPIO_RIGHE = [
+    ["2024-01-05", "Conto corrente", "Stipendio", "Stipendio gennaio", 1500.00, "guadagno"],
+    ["2024-01-07", "Conto corrente", "Spesa alimentare", "Supermercato", 45.90, "spesa"],
+    ["2024-01-10", "Contanti", "Trasporti", "Biglietto autobus", 2.50, "spesa"],
+    ["2024-01-15", "Conto corrente", "Contanti", "Prelievo bancomat", 100.00, "trasferimento"],
+]
+
+
+# GET /api/backup/import/esempio?formato=csv|xlsx — file di esempio per l'import
+@router.get("/import/esempio")
+def scarica_esempio_import(
+    formato: str = Query("csv"),
+    user: Utente = Depends(get_current_user),
+):
+    """Restituisce un file di esempio (CSV o XLSX) nel formato atteso dall'import."""
+    formato = formato.lower()
+    if formato == "csv":
+        out = io.StringIO()
+        w = csv.writer(out)
+        w.writerow(_ESEMPIO_HEADER)
+        w.writerows(_ESEMPIO_RIGHE)
+        data = BytesIO(out.getvalue().encode("utf-8-sig"))
+        return StreamingResponse(
+            data, media_type="text/csv",
+            headers={"Content-Disposition": "attachment; filename=albert_esempio_import.csv"},
+        )
+    if formato == "xlsx":
+        import openpyxl
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Esempio"
+        ws.append(_ESEMPIO_HEADER)
+        for r in _ESEMPIO_RIGHE:
+            ws.append(r)
+        for col, width in zip("ABCDEF", (12, 20, 22, 28, 12, 16)):
+            ws.column_dimensions[col].width = width
+        buf = BytesIO()
+        wb.save(buf)
+        buf.seek(0)
+        return StreamingResponse(
+            buf,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": "attachment; filename=albert_esempio_import.xlsx"},
+        )
+    raise HTTPException(400, "Formato non supportato. Usa csv o xlsx")
+
+
 @router.post("/import")
 async def importa_backup(
     file: UploadFile = File(...),
