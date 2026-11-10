@@ -65,7 +65,6 @@ class PortafoglioCreate(BaseModel):
 
 class PortafoglioUpdate(BaseModel):
     nome: str
-    importo: float = 0.0
     tipo: str = 'conti'
 
     @validator('tipo')
@@ -199,12 +198,7 @@ def modifica_portafoglio(
             if p.id_portafoglio != portafoglio_id and p.tipo == 1:
                 raise HTTPException(status_code=400, detail="Esiste gia' un portafoglio generale")
 
-    importo = round(data.importo, 2) if data.importo is not None else 0.0
-    if importo < 0:
-        raise HTTPException(status_code=400, detail="L'importo non puo' essere negativo")
-
     pf.nome = nome
-    pf.valore = importo
     pf.tipo = tipo_int
     db.commit()
     db.refresh(pf)

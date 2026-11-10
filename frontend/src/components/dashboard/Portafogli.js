@@ -28,7 +28,6 @@ const Portafogli = () => {
     const { t } = useTranslation();
     const [portafogli, setPortafogli] = useState([]);
     const [nuovo, setNuovo] = useState('');
-    const [importo, setImporto] = useState('');
     const [tipo, setTipo] = useState('conti');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -36,7 +35,6 @@ const Portafogli = () => {
 
     const [editingId, setEditingId] = useState(null);
     const [editNome, setEditNome] = useState('');
-    const [editImporto, setEditImporto] = useState('');
     const [editTipo, setEditTipo] = useState('conti');
 
     const [deleteTarget, setDeleteTarget] = useState(null);
@@ -68,12 +66,10 @@ const Portafogli = () => {
             setError('');
             const res = await api.post('/api/portafogli/', {
                 nome: nuovo.trim(),
-                importo: parseFloat(importo) || 0,
                 tipo: tipo,
             });
             setPortafogli([...portafogli, res.data]);
             setNuovo('');
-            setImporto('');
             setTipo('conti');
             setSuccess(`"${res.data.nome}" ${t('aggiunto!')}`);
             setTimeout(() => setSuccess(''), 2500);
@@ -85,7 +81,6 @@ const Portafogli = () => {
     const iniziaModifica = (pf) => {
         setEditingId(pf.id_portafoglio);
         setEditNome(pf.nome);
-        setEditImporto(pf.valore.toString());
         setEditTipo(pf.tipo || 'conti');
     };
 
@@ -97,7 +92,6 @@ const Portafogli = () => {
             setError('');
             const res = await api.put(`/api/portafogli/${pfId}`, {
                 nome: editNome.trim(),
-                importo: parseFloat(editImporto) || 0,
                 tipo: editTipo,
             });
             setPortafogli(portafogli.map(p => p.id_portafoglio === pfId ? res.data : p));
@@ -164,9 +158,6 @@ const Portafogli = () => {
                 <input type="text" className="portafogli-input portafogli-input-nome"
                     placeholder={t("Nuovo portafoglio...")} value={nuovo}
                     onChange={e => setNuovo(e.target.value)} maxLength={50} required />
-                <input type="number" className="portafogli-input portafogli-input-importo"
-                    placeholder="0.00" value={importo} onChange={e => setImporto(e.target.value)}
-                    step="0.01" min="0" max="99999999.99" />
                 <select className="portafogli-input portafogli-input-tipo"
                     value={tipo} onChange={e => setTipo(e.target.value)}>
                     {TIPI_CREAZIONE.map(tipo => (
@@ -202,9 +193,6 @@ const Portafogli = () => {
                                         <>
                                             <input type="text" className="portafogli-edit-input"
                                                 value={editNome} onChange={e => setEditNome(e.target.value)} maxLength={50} />
-                                            <input type="number" className="portafogli-edit-input portafogli-edit-importo"
-                                                value={editImporto} onChange={e => setEditImporto(e.target.value)}
-                                                step="0.01" min="0" />
                                             <select className="portafogli-edit-input portafogli-edit-tipo"
                                                 value={editTipo} onChange={e => setEditTipo(e.target.value)}>
                                                 {Object.entries(TIPI_LABELS).map(([val, label]) => (

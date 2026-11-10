@@ -212,6 +212,23 @@ const Impostazioni = ({ onLogout }) => {
         }
     };
 
+    const scaricaEsempio = async (formato) => {
+        try {
+            setError('');
+            const res = await api.get('/api/backup/import/esempio', { responseType: 'blob', params: { formato } });
+            const url = window.URL.createObjectURL(new Blob([res.data]));
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `albert_esempio_import.${formato}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+        } catch (err) {
+            setError(t("Errore durante il download dell'esempio"));
+        }
+    };
+
     const cambiaPassword = async (e) => {
         e.preventDefault();
         setPwMsg(''); setPwOk(false);
@@ -391,6 +408,17 @@ const Impostazioni = ({ onLogout }) => {
                                                         disabled={importing}>
                                                         {importing ? t('Importazione in corso...') : t('Carica file')}
                                                     </button>
+                                                    <p style={{ fontSize: '0.85em', marginTop: 12, marginBottom: 6 }}>
+                                                        {t('Non sai come compilare il file? Scarica un esempio:')}
+                                                    </p>
+                                                    <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+                                                        <button type="button" className="backup-btn" onClick={() => scaricaEsempio('csv')}>
+                                                            {t('Esempio CSV')}
+                                                        </button>
+                                                        <button type="button" className="backup-btn" onClick={() => scaricaEsempio('xlsx')}>
+                                                            {t('Esempio Excel')}
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             </div>
 
