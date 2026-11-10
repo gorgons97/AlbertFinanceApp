@@ -14,6 +14,7 @@
 /* Form aggiunta */
 .categorie-form {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-bottom: 1.25rem;
 }
@@ -22,17 +23,22 @@
   padding: 0.75rem 1rem;
   border: 2px solid var(--gray-200, #e5e7eb);
   border-radius: var(--radius-md, 0.5rem);
-  font-size: 1rem;
+  font-size: 0.95rem;
   background: #ffffff;
   color: #111827;
   outline: none;
   transition: border-color 150ms;
   font-family: inherit;
-  width: 60%;
+  flex: 1 1 180px;
 }
 .categorie-input:focus {
   border-color: var(--primary-color, #4f46e5);
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+
+.categorie-input-padre {
+  flex: 1 1 160px;
+  cursor: pointer;
 }
 
 .categorie-input-tipo {
@@ -41,7 +47,11 @@
   appearance: auto;
   -webkit-appearance: auto;
   flex: 0 0 auto;
-  width: 30%;
+}
+.categorie-input-tipo:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+  cursor: not-allowed;
 }
 
 .categorie-add-btn {
@@ -138,11 +148,67 @@
 }
 
 /* Nome: occupa lo spazio flessibile */
-.cat-name {
+.cat-name-wrap {
   flex: 1;
-  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.cat-name {
+  font-size: 1.05rem;
   font-weight: 500;
   color: #1f2937;
+}
+
+.categorie-item-sub {
+  margin-left: 1.5rem;
+  width: calc(100% - 1.5rem);
+  background: #fafafa;
+  border-left: 3px solid var(--primary-color, #4f46e5);
+  min-height: 3.4rem;
+  padding: 0.55rem 1rem;
+}
+
+.cat-sub-arrow {
+  color: var(--primary-color, #4f46e5);
+  font-weight: 700;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.cat-parent-badge {
+  font-size: 0.7rem;
+  color: #4f46e5;
+  background: #eef2ff;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.cat-add-sub-btn {
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #9ca3af;
+  transition: all 150ms;
+  padding: 0;
+}
+.cat-add-sub-btn:hover {
+  background: #eef2ff;
+  color: #4f46e5;
+}
+.cat-add-sub-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 /* Badge: larghezza fissa, altezza uguale ai pulsanti, testo centrato */

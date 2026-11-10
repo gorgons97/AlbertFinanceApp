@@ -9,7 +9,7 @@ import './Registrazione.css'; // Usa lo stesso CSS modificando i nomi delle clas
 
 const Registrazione = () => {
     const navigate = useNavigate();
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     // Stati per gestire i form data - AGGIORNATI con nuovi campi
     const [formData, setFormData] = useState({
         nome: '',
@@ -236,6 +236,8 @@ const Registrazione = () => {
         setIsLoading(true);
         setMessage('');
 
+        const linguaAttiva = (i18n.resolvedLanguage || i18n.language || 'it').startsWith('en') ? 'en' : 'it';
+
         try {
             // 1. Registrazione tramite Supabase / GoTrue
             const { data, error } = await supabase.auth.signUp({
@@ -245,6 +247,7 @@ const Registrazione = () => {
                     data: {
                         nome: formData.nome.trim(),
                         cognome: formData.cognome.trim(),
+                        lingua: linguaAttiva,
                     }
                 }
             });
@@ -255,7 +258,8 @@ const Registrazione = () => {
                     nome: formData.nome.trim(),
                     cognome: formData.cognome.trim(),
                     email: formData.email.trim(),
-                    password: formData.password
+                    password: formData.password,
+                    lingua: linguaAttiva,
                 });
                 setMessage(response.data.message || t('Registrazione completata con successo!'));
                 localStorage.setItem('access_token', response.data.access_token);
@@ -351,7 +355,7 @@ const Registrazione = () => {
         <div className="registrazione-page"> {/* CAMBIATO da login-page */}
             <div className="registrazione-container"> {/* CAMBIATO da login-container */}
                 <div className="registrazione-card"> {/* CAMBIATO da login-card */}
-                    <div className="registrazione-header"> {/* CAMBIATO da login-header */}
+                    <div className="registrazione-header" style={{ position: 'relative' }}> {/* CAMBIATO da login-header */}
                         <div className="registrazione-logo"> {/* CAMBIATO da login-logo */}
                             <div className="logo-icon">
                                 <svg viewBox="0 0 24 24" fill="currentColor">
@@ -359,6 +363,12 @@ const Registrazione = () => {
                                 </svg>
                             </div>
                             <h1>Albert</h1>
+                        </div>
+                        <div style={{ position: 'absolute', top: '10px', right: '10px' }}>
+                            <select onChange={(e) => i18n.changeLanguage(e.target.value)} defaultValue={i18n.language} style={{ padding: '5px', borderRadius: '5px', border: '1px solid #ccc' }}>
+                                <option value="it">IT</option>
+                                <option value="en">EN</option>
+                            </select>
                         </div>
                         <p className="registrazione-subtitle">{t('Crea il tuo account')}</p> {/* CAMBIATO testo */}
                     </div>

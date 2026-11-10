@@ -41,7 +41,13 @@ def _get_nome_utente_condiviso(db: Session, id_utente: int, id_utente_login: int
 
 def _transazione_to_out(t: Transazione, nome_utente: Optional[str] = None) -> dict:
     nome_pf = t.portafoglio.nome if t.portafoglio else ""
-    nome_cat = t.categoria.nome if t.categoria else ""
+    if t.categoria:
+        if t.categoria.padre:
+            nome_cat = f"{t.categoria.padre.nome} › {t.categoria.nome}"
+        else:
+            nome_cat = t.categoria.nome
+    else:
+        nome_cat = ""
     return {
         "id_transazione": t.id_transazione,
         "id_utente": t.id_utente,
@@ -157,7 +163,12 @@ def lista_transazioni(
     if id_portafoglio:
         query = query.filter(Transazione.id_portafoglio == id_portafoglio)
     if id_categoria:
-        query = query.filter(Transazione.id_categoria == id_categoria)
+        sub_ids = [
+            r[0] for r in db.query(Categoria.id_categoria).filter(
+                Categoria.id_categoria_padre == id_categoria
+            ).all()
+        ]
+        query = query.filter(Transazione.id_categoria.in_([id_categoria, *sub_ids]))
     if mese:
         try:
             anno, m = map(int, mese.split('-'))
@@ -214,7 +225,12 @@ def report_transazioni(
         if id_portafoglio:
             q = q.filter(Transazione.id_portafoglio == id_portafoglio)
         if id_categoria:
-            q = q.filter(Transazione.id_categoria == id_categoria)
+            sub_ids = [
+                r[0] for r in db.query(Categoria.id_categoria).filter(
+                    Categoria.id_categoria_padre == id_categoria
+                ).all()
+            ]
+            q = q.filter(Transazione.id_categoria.in_([id_categoria, *sub_ids]))
         if data_inizio:
             try: q = q.filter(Transazione.data_transazione >= date_type.fromisoformat(data_inizio))
             except ValueError: pass
@@ -276,7 +292,12 @@ def report_transazioni(
             if id_portafoglio:
                 q_mese = q_mese.filter(Transazione.id_portafoglio == id_portafoglio)
             if id_categoria:
-                q_mese = q_mese.filter(Transazione.id_categoria == id_categoria)
+                sub_ids = [
+                    r[0] for r in db.query(Categoria.id_categoria).filter(
+                        Categoria.id_categoria_padre == id_categoria
+                    ).all()
+                ]
+                q_mese = q_mese.filter(Transazione.id_categoria.in_([id_categoria, *sub_ids]))
             if tipo and tipo in TIPI_VALIDI:
                 q_mese = q_mese.filter(Transazione.tipo == _tipo_int(tipo))
             per_mese_raw = q_mese.group_by('mese', Transazione.tipo).all()
@@ -330,6 +351,8 @@ def crea_transazione(data: TransazioneCreate, user: Utente = Depends(get_current
     if pf.tipo == 1: raise HTTPException(400, "Non puoi creare transazioni sul portafoglio generale")
     cat = db.query(Categoria).filter(Categoria.id_categoria == data.id_categoria).first()
     if not cat: raise HTTPException(404, "Categoria non trovata")
+    if cat.id_utente not in (user.id_utente, None):
+        raise HTTPException(403, "Categoria non associata al tuo account")
     if data.importo <= 0: raise HTTPException(400, "L'importo deve essere positivo")
 
     tipo_int = _tipo_int(data.tipo)

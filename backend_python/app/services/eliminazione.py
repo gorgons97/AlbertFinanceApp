@@ -27,7 +27,7 @@ from sqlalchemy import select, func
 
 from ..models import (
     Utente, Transazione, Portafoglio, Categoria,
-    utenti_portafogli, utenti_categorie,
+    utenti_portafogli,
 )
 from .saldi import ricalcola_saldo
 
@@ -298,38 +298,33 @@ def elimina_tutti_i_portafogli(user: Utente, db: Session) -> dict:
 
 def elimina_tutte_le_categorie(user: Utente, db: Session) -> dict:
     """
-    Per ogni categoria dell'utente:
-      - elimina le transazioni dell'utente con quella categoria;
-      - se dopo la pulizia nessuna transazione (di nessuno) usa piu' la
-        categoria -> elimina la riga categoria;
-      - altrimenti (usata da altri) -> rimuove solo l'associazione dell'utente.
+    Elimina tutte le categorie personali dell'utente (e prima le relative transazioni).
+    Poiche' ogni categoria appartiene direttamente a id_utente (senza tabella N:N
+    utenti_categorie), l'eliminazione tocca esclusivamente i dati dell'utente.
     """
-    categorie_eliminate = 0
-    associazioni_rimosse = 0
+    cats = db.query(Categoria).filter(Categoria.id_utente == user.id_utente).all()
+    cat_ids = [c.id_categoria for c in cats]
 
-    for cat in list(user.categorie):
+    if cat_ids:
         db.query(Transazione).filter(
             Transazione.id_utente == user.id_utente,
-            Transazione.id_categoria == cat.id_categoria,
+            Transazione.id_categoria.in_(cat_ids),
         ).delete(synchronize_session=False)
 
-        if _categoria_ancora_usata(db, cat.id_categoria):
-            db.execute(
-                utenti_categorie.delete().where(
-                    utenti_categorie.c.id_categoria == cat.id_categoria,
-                    utenti_categorie.c.id_utente == user.id_utente,
-                )
-            )
-            associazioni_rimosse += 1
-        else:
-            db.query(Categoria).filter(
-                Categoria.id_categoria == cat.id_categoria
-            ).delete(synchronize_session=False)
-            categorie_eliminate += 1
+        # Prima scollega i padri per evitare problemi di ordine FK, poi elimina
+        db.query(Categoria).filter(
+            Categoria.id_utente == user.id_utente
+        ).update({Categoria.id_categoria_padre: None}, synchronize_session=False)
+
+        categorie_eliminate = db.query(Categoria).filter(
+            Categoria.id_utente == user.id_utente
+        ).delete(synchronize_session=False)
+    else:
+        categorie_eliminate = 0
 
     return {
         "categorie_eliminate": categorie_eliminate,
-        "associazioni_rimosse": associazioni_rimosse,
+        "associazioni_rimosse": 0,
     }
 
 
