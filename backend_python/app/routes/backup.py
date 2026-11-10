@@ -14,6 +14,7 @@ from ..models import (
     TIPO_CATEGORIA, TIPO_CATEGORIA_REV,
 )
 from .auth import get_current_user
+from .categorie import formatta_nome_categoria
 
 router = APIRouter()
 
@@ -149,13 +150,13 @@ async def importa_backup(
         # Col 0: data, Col 1: conto, Col 2: categoria, Col 3: nota, Col 4: importo, Col 5: tipo
         # Col 6 (opzionale, ultima colonna): categoria madre (se presente, Col 2 è la sottocategoria)
         nome_conto = str(row[1]).strip() if row[1] else ""
-        nome_cat = str(row[2]).strip().capitalize() if row[2] else ""
+        nome_cat = formatta_nome_categoria(str(row[2])) if row[2] else ""
         nota = str(row[3]).strip() if row[3] else ""
         importo = _parse_importo(row[4])
         tipo_str = str(row[5]).strip().lower() if row[5] else "spesa"
         nome_cat_madre = ""
         if len(row) >= 7 and row[6] is not None and str(row[6]).strip():
-            nome_cat_madre = str(row[6]).strip().capitalize()
+            nome_cat_madre = formatta_nome_categoria(str(row[6]))
 
         if not nome_conto or importo <= 0:
             _debug(f"  riga {idx}: saltata (conto='{nome_conto}' importo={importo})")
@@ -200,6 +201,7 @@ async def importa_backup(
                         Categoria.id_utente == user.id_utente,
                         Categoria.nome.ilike(nome_cat_madre),
                         Categoria.tipo == tipo_tr,
+                        Categoria.id_categoria_padre.is_(None),
                     ).first()
                     if existing_madre:
                         padre_cat = existing_madre

@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from pydantic import BaseModel, validator
 from ..database import get_db
@@ -12,21 +12,70 @@ TIPI_VALIDI = list(TIPO_CATEGORIA_REV.keys())  # ['spesa', 'guadagno', 'trasferi
 
 # Categorie e sottocategorie di base predefinite per ogni utente (liberamente modificabili/eliminabili)
 # Formato: (nome_madre, tipo_int, [sottocategorie...])
-CATEGORIE_BASE_DEFAULT = [
+CATEGORIE_BASE_IT = [
     # Spese (tipo = 1)
-    ("Casa", 1, ["Affitto / Mutuo", "Bollette", "Manutenzione"]),
-    ("Alimentari", 1, ["Supermercato", "Ristoranti e Bar"]),
-    ("Trasporti", 1, ["Carburante", "Mezzi pubblici", "Manutenzione auto"]),
-    ("Salute e Benessere", 1, ["Farmacia", "Visite mediche"]),
-    ("Tempo libero", 1, ["Svago", "Abbonamenti", "Viaggi"]),
-    ("Shopping", 1, []),
+    ("🏠 Casa", 1, ["Affitto / Mutuo", "Bollette", "Manutenzione"]),
+    ("🍜 Cibo", 1, ["Supermercato", "Ristoranti e Bar"]),
+    ("🚖 Trasporti", 1, ["Carburante", "Mezzi pubblici", "Manutenzione auto"]),
+    ("🧘🏼 Salute", 1, ["Farmacia", "Visite mediche"]),
+    ("👬🏻 Divertimento", 1, ["Svago", "Abbonamenti", "Viaggi"]),
+    ("🧥 Abbigliamento", 1, []),
+    ("💄 Bellezza", 1, []),
+    ("📙 Istruzione", 1, []),
+    ("🖼 Cultura", 1, []),
+    ("🎁 Regali", 1, []),
+    ("🪑 Famiglia", 1, []),
+    ("💰 Risparmi", 1, []),
     ("Altro", 1, []),
     # Guadagni (tipo = 2)
-    ("Stipendio", 2, []),
-    ("Entrate extra", 2, []),
-    ("Investimenti", 2, []),
-    ("Regali", 2, []),
+    ("💰 Stipendio", 2, []),
+    ("💵 Entrate extra", 2, []),
+    ("📈 Investimenti", 2, []),
+    ("🎁 Regali", 2, []),
+    ("💳 Accredito Cointestato", 2, []),
+    ("Altro", 2, []),
 ]
+
+CATEGORIE_BASE_EN = [
+    # Expenses (tipo = 1)
+    ("🏠 Housing", 1, ["Rent / Mortgage", "Bills & Utilities", "Maintenance"]),
+    ("🍜 Food & Dining", 1, ["Groceries", "Restaurants & Bars"]),
+    ("🚖 Transportation", 1, ["Fuel", "Public Transit", "Car Maintenance"]),
+    ("🧘🏼 Health & Wellness", 1, ["Pharmacy", "Medical Visits"]),
+    ("👬🏻 Entertainment", 1, ["Leisure", "Subscriptions", "Travel"]),
+    ("🧥 Clothing", 1, []),
+    ("💄 Beauty & Personal Care", 1, []),
+    ("📙 Education", 1, []),
+    ("🖼 Culture & Events", 1, []),
+    ("🎁 Gifts", 1, []),
+    ("🪑 Family", 1, []),
+    ("💰 Savings", 1, []),
+    ("Other", 1, []),
+    # Incomes (tipo = 2)
+    ("💰 Salary", 2, []),
+    ("💵 Extra Income", 2, []),
+    ("📈 Investments", 2, []),
+    ("🎁 Gifts", 2, []),
+    ("💳 Shared Account Credit", 2, []),
+    ("Other", 2, []),
+]
+
+CATEGORIE_BASE_DEFAULT = CATEGORIE_BASE_IT
+
+
+def formatta_nome_categoria(s: str) -> str:
+    """
+    Pulisce gli spazi bianchi e rende maiuscola la prima lettera alfabetica,
+    preservando intatte le eventuali emoji o simboli iniziali ed evitando
+    di forzare in minuscolo le parole successive (es. '🏠 Casa' rimane '🏠 Casa').
+    """
+    if not s:
+        return ""
+    s = s.strip()
+    for i, ch in enumerate(s):
+        if ch.isalpha():
+            return s[:i] + ch.upper() + s[i + 1:]
+    return s
 
 
 def _tipo_str(tipo_int: int) -> str:
@@ -37,18 +86,21 @@ def _tipo_int(tipo_str: str) -> int:
     return TIPO_CATEGORIA_REV.get(tipo_str, 1)
 
 
-def crea_categorie_base_per_utente(db: Session, id_utente: int) -> list[Categoria]:
+def crea_categorie_base_per_utente(db: Session, id_utente: int, lingua: str = "it") -> list[Categoria]:
     """
     Popola le categorie e sottocategorie di base per l'utente indicato,
     se l'utente non possiede ancora alcuna categoria.
+    Supporta lingua='it' o lingua='en'.
     Ogni riga appartiene esclusivamente a `id_utente` e può essere modificata o eliminata.
     """
     esistenti = db.query(Categoria).filter(Categoria.id_utente == id_utente).count()
     if esistenti > 0:
         return db.query(Categoria).filter(Categoria.id_utente == id_utente).all()
 
+    preset = CATEGORIE_BASE_EN if str(lingua or "").strip().lower().startswith("en") else CATEGORIE_BASE_IT
+
     create = []
-    for nome_madre, tipo_int, sottocategorie in CATEGORIE_BASE_DEFAULT:
+    for nome_madre, tipo_int, sottocategorie in preset:
         madre = Categoria(
             id_utente=id_utente,
             nome=nome_madre,
@@ -148,6 +200,7 @@ def _ordina_categorie_gerarchicamente(categorie: list[Categoria]) -> list[Catego
 # GET /api/categorie — lista categorie dell'utente
 @router.get("/", response_model=list[CategoriaOut])
 def lista_categorie(
+    request: Request,
     user: Utente = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -155,7 +208,9 @@ def lista_categorie(
     if not cats:
         ha_transazioni = db.query(Transazione).filter(Transazione.id_utente == user.id_utente).count() > 0
         if not ha_transazioni:
-            cats = crea_categorie_base_per_utente(db, user.id_utente)
+            accept_lang = request.headers.get("accept-language", "")
+            lingua = "en" if accept_lang and accept_lang.lower().startswith("en") else "it"
+            cats = crea_categorie_base_per_utente(db, user.id_utente, lingua=lingua)
             db.commit()
     ordinate = _ordina_categorie_gerarchicamente(cats)
     return [_categoria_to_out(c) for c in ordinate]
@@ -186,7 +241,7 @@ def crea_categoria(
     user: Utente = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    nome = data.nome.strip().capitalize()
+    nome = formatta_nome_categoria(data.nome)
     if not nome:
         raise HTTPException(status_code=400, detail="Il nome non puo' essere vuoto")
 
@@ -243,7 +298,7 @@ def modifica_categoria(
     if cat.id_utente != user.id_utente:
         raise HTTPException(status_code=403, detail="Categoria non associata al tuo account")
 
-    nome = data.nome.strip().capitalize()
+    nome = formatta_nome_categoria(data.nome)
     if not nome:
         raise HTTPException(status_code=400, detail="Il nome non puo' essere vuoto")
 

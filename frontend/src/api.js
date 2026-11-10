@@ -18,12 +18,14 @@ const api = axios.create({
     headers: { 'Content-Type': 'application/json' },
 });
 
-// Interceptor: aggiunge automaticamente il token JWT a ogni richiesta
+// Interceptor: aggiunge automaticamente il token JWT e la lingua a ogni richiesta
 api.interceptors.request.use(config => {
     const token = localStorage.getItem('access_token');
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
+    const lang = localStorage.getItem('i18nextLng') || 'it';
+    config.headers['Accept-Language'] = lang;
     return config;
 });
 

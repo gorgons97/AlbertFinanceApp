@@ -1,3 +1,4 @@
+from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Header
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
@@ -34,6 +35,7 @@ class UserCreate(BaseModel):
     cognome: str
     email: str
     password: str
+    lingua: Optional[str] = "it"
 
 
 class Token(BaseModel):
@@ -65,7 +67,11 @@ def create_access_token(data: dict, expires_delta: timedelta = None) -> str:
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 # Dipendenza per proteggere le route: estrae l'utente dal token JWT (GoTrue o legacy)
-def get_current_user(authorization: str = Header(None), db: Session = Depends(get_db)) -> Utente:
+def get_current_user(
+    authorization: str = Header(None),
+    accept_language: Optional[str] = Header(None),
+    db: Session = Depends(get_db),
+) -> Utente:
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Token mancante")
     token = authorization.split(" ")[1]
@@ -103,6 +109,7 @@ def get_current_user(authorization: str = Header(None), db: Session = Depends(ge
 
         # 4. Nuovo utente registrato tramite GoTrue: creiamo profilo Utente locale e portafoglio Generale
         user_meta = payload.get("user_metadata") or {}
+        lingua = user_meta.get("lingua") or user_meta.get("lang") or accept_language or "it"
         nome = user_meta.get("nome") or user_meta.get("given_name")
         cognome = user_meta.get("cognome") or user_meta.get("family_name")
         if not nome:
@@ -130,7 +137,7 @@ def get_current_user(authorization: str = Header(None), db: Session = Depends(ge
         nuovo_utente.portafogli.append(portafoglio_generale)
 
         from .categorie import crea_categorie_base_per_utente
-        crea_categorie_base_per_utente(db, nuovo_utente.id_utente)
+        crea_categorie_base_per_utente(db, nuovo_utente.id_utente, lingua=lingua)
 
         db.commit()
         db.refresh(nuovo_utente)
@@ -175,7 +182,7 @@ def registra_utente(user: UserCreate, db: Session = Depends(get_db)):
     nuovo_utente.portafogli.append(portafoglio_generale)
 
     from .categorie import crea_categorie_base_per_utente
-    crea_categorie_base_per_utente(db, nuovo_utente.id_utente)
+    crea_categorie_base_per_utente(db, nuovo_utente.id_utente, lingua=user.lingua or "it")
 
     db.commit()
 
