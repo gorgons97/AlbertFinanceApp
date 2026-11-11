@@ -67,7 +67,6 @@
   justify-content: center;
   flex-shrink: 0;
   transition: background 150ms;
-  width: 10%;
 }
 
 .categorie-add-btn:hover {
@@ -154,12 +153,16 @@
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
+  overflow: hidden;
 }
 
 .cat-name {
   font-size: 1.05rem;
   font-weight: 500;
   color: #1f2937;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .categorie-item-sub {
@@ -185,6 +188,16 @@
   padding: 0.12rem 0.45rem;
   border-radius: 999px;
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Gruppo azioni categoria */
+.cat-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .cat-add-sub-btn {
@@ -225,6 +238,7 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 /* Pulsanti: quadrati 2x2 */
@@ -284,6 +298,14 @@
   -webkit-appearance: auto;
 }
 
+.categorie-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
 .categorie-edit-save,
 .categorie-edit-cancel {
   width: 32px;
@@ -326,30 +348,104 @@
 
 /* Mobile */
 @media (max-width: 767px) {
-  .categorie-page { max-width: 100%; }
-  .categorie-page h2 { font-size: 1.25rem; }
-  .categorie-form { flex-direction: row; }
+  .categorie-page {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  .categorie-page h2 {
+    font-size: 1.25rem;
+  }
 
-  .categorie-item { padding: 0.85rem 1rem; }
-  .cat-name { font-size: 0.95rem; }
+  .categorie-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
 
+  .categorie-input,
+  .categorie-input-padre {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .categorie-input-tipo {
+    flex: 1 1 auto;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .categorie-add-btn {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+  }
+
+  .categorie-item {
+    padding: 0.65rem 0.75rem;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .categorie-item-sub {
+    margin-left: 0.85rem;
+    width: calc(100% - 0.85rem);
+    padding: 0.55rem 0.65rem;
+  }
+
+  .cat-name {
+    font-size: 0.95rem;
+  }
+
+  .cat-tipo-label-badge {
+    display: none;
+  }
+
+  .cat-actions {
+    gap: 0.2rem;
+  }
+
+  .cat-add-sub-btn,
   .cat-edit-btn,
   .cat-delete-btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+  }
+
+  .cat-add-sub-btn svg,
+  .cat-edit-btn svg,
+  .cat-delete-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .categorie-edit-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  .categorie-edit-input {
+    width: 100%;
+    flex: none;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .categorie-edit-actions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+  }
+
+  .categorie-edit-save,
+  .categorie-edit-cancel {
     width: 36px;
     height: 36px;
   }
-  .cat-edit-btn svg,
-  .cat-delete-btn svg { width: 18px; height: 18px; }
-}
-
-.category-card {
-  border: 1px solid #ddd;
-  border-radius: 8px;
-  padding: 12px 16px;
-  margin-bottom: 12px;
-  background-color: #f9f9f9;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  /* oppure usa grid o flex-wrap se vuoi che vadano a capo */
 }
