@@ -69,6 +69,10 @@
   transition: background 150ms;
 }
 
+.categorie-add-btn-text {
+  display: none;
+}
+
 .categorie-add-btn:hover {
   background: var(--primary-hover, #4338ca);
 }
@@ -189,6 +193,9 @@
   border-radius: 999px;
   white-space: nowrap;
   flex-shrink: 0;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Gruppo azioni categoria */
@@ -346,6 +353,13 @@
   font-size: 1rem;
 }
 
+/* Tablet & schermi compatti: nasconde il badge testuale del tipo (c'è già l'icona) */
+@media (max-width: 1023px) {
+  .cat-tipo-label-badge {
+    display: none;
+  }
+}
+
 /* Mobile */
 @media (max-width: 767px) {
   .categorie-page {
@@ -354,58 +368,72 @@
   }
   .categorie-page h2 {
     font-size: 1.25rem;
+    margin-bottom: 1rem;
   }
 
+  /* Form organizzato a colonna singola pulita */
   .categorie-form {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    flex-direction: column;
+    gap: 0.6rem;
+    width: 100%;
   }
 
   .categorie-input,
-  .categorie-input-padre {
-    flex: 1 1 100%;
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-  }
-
+  .categorie-input-padre,
   .categorie-input-tipo {
-    flex: 1 1 auto;
-    min-width: 0;
+    width: 100% !important;
+    flex: none !important;
+    min-width: 0 !important;
     box-sizing: border-box;
   }
 
   .categorie-add-btn {
-    width: 44px;
+    width: 100% !important;
     height: 44px;
-    flex: 0 0 44px;
+    flex: none !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border-radius: var(--radius-md, 0.5rem);
+  }
+
+  .categorie-add-btn-text {
+    display: inline;
   }
 
   .categorie-item {
     padding: 0.65rem 0.75rem;
-    gap: 0.5rem;
+    gap: 0.45rem;
     box-sizing: border-box;
     width: 100%;
     max-width: 100%;
+    min-height: 3.5rem;
   }
 
   .categorie-item-sub {
-    margin-left: 0.85rem;
-    width: calc(100% - 0.85rem);
-    padding: 0.55rem 0.65rem;
+    margin-left: 0.5rem;
+    max-width: calc(100% - 0.5rem);
+    padding: 0.5rem 0.6rem;
+  }
+
+  .cat-icon {
+    font-size: 1.15rem;
   }
 
   .cat-name {
     font-size: 0.95rem;
   }
 
-  .cat-tipo-label-badge {
-    display: none;
-  }
-
   .cat-actions {
+    display: flex;
+    align-items: center;
     gap: 0.2rem;
+    flex-shrink: 0;
+    margin-left: auto;
   }
 
   .cat-add-sub-btn,
@@ -414,6 +442,7 @@
     width: 32px;
     height: 32px;
     padding: 0;
+    flex-shrink: 0;
   }
 
   .cat-add-sub-btn svg,
@@ -424,20 +453,23 @@
   }
 
   .categorie-edit-row {
+    display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: 0.5rem;
+    width: 100%;
   }
 
   .categorie-edit-input {
-    width: 100%;
-    flex: none;
-    min-width: 0;
+    width: 100% !important;
+    flex: none !important;
+    min-width: 0 !important;
     box-sizing: border-box;
   }
 
   .categorie-edit-actions {
     width: 100%;
+    display: flex;
     justify-content: flex-end;
     gap: 0.5rem;
     margin-top: 0.25rem;
