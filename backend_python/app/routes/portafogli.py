@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from pydantic import BaseModel, validator
@@ -89,9 +89,50 @@ class InvitaPortafoglioRequest(BaseModel):
     email: str
 
 
+def crea_portafogli_base_per_utente(
+    db: Session,
+    utente: Utente,
+    lingua: str = "it",
+) -> list[Portafoglio]:
+    """
+    Crea i portafogli di base per l'utente indicato:
+    - Portafoglio Generale (tipo=1, virtuale/aggregatore)
+    - Portafoglio contanti (tipo=2): 'Portafoglio' (it) / 'Wallet' (en)
+    - Portafoglio conto (tipo=3): 'Conto corrente' (it) / 'Checking account' (en)
+    """
+    is_en = str(lingua or "").strip().lower().startswith("en")
+    nome_contanti = "Wallet" if is_en else "Portafoglio"
+    nome_conto = "Checking account" if is_en else "Conto corrente"
+
+    creati = []
+    if not any(pf.tipo == 1 for pf in utente.portafogli):
+        pf_generale = Portafoglio(nome="Generale", valore=0, tipo=1)
+        db.add(pf_generale)
+        db.flush()
+        utente.portafogli.append(pf_generale)
+        creati.append(pf_generale)
+
+    if not any(pf.tipo == 2 for pf in utente.portafogli):
+        pf_contanti = Portafoglio(nome=nome_contanti, valore=0, tipo=2)
+        db.add(pf_contanti)
+        db.flush()
+        utente.portafogli.append(pf_contanti)
+        creati.append(pf_contanti)
+
+    if not any(pf.tipo == 3 for pf in utente.portafogli):
+        pf_conto = Portafoglio(nome=nome_conto, valore=0, tipo=3)
+        db.add(pf_conto)
+        db.flush()
+        utente.portafogli.append(pf_conto)
+        creati.append(pf_conto)
+
+    return creati
+
+
 # GET /api/portafogli — lista portafogli dell'utente (escluso generale)
 @router.get("/", response_model=list[PortafoglioOut])
 def lista_portafogli(
+    request: Request,
     user: Utente = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -101,6 +142,17 @@ def lista_portafogli(
         db.add(generale); db.flush()
         user.portafogli.append(generale)
         db.commit(); db.refresh(user)
+
+    # Se l'utente non possiede alcun portafoglio reale e nessuna transazione, genera i portafogli di base
+    portafogli_reali = [pf for pf in user.portafogli if pf.tipo != 1]
+    if not portafogli_reali:
+        from ..models import Transazione
+        ha_transazioni = db.query(Transazione).filter(Transazione.id_utente == user.id_utente).count() > 0
+        if not ha_transazioni:
+            accept_lang = request.headers.get("accept-language", "") if request else ""
+            lingua = "en" if accept_lang and accept_lang.lower().startswith("en") else "it"
+            crea_portafogli_base_per_utente(db, user, lingua=lingua)
+            db.commit(); db.refresh(user)
 
     # Somma di tutti i portafogli non generali (per il calcolo del saldo)
     somma = sum(float(pf.valore) if pf.valore else 0.0 for pf in user.portafogli if pf.tipo != 1)
