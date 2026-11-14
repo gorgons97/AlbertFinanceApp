@@ -96,13 +96,22 @@ BEGIN
         ALTER TABLE categorie
         ADD CONSTRAINT categorie_utente_nome_tipo_key UNIQUE (id_utente, nome, tipo);
     END IF;
+
+    -- 5. Aggiungi colonna is_vip su utenti se non esiste (Issue #79)
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'utenti' AND column_name = 'is_vip'
+    ) THEN
+        ALTER TABLE utenti ADD COLUMN is_vip BOOLEAN DEFAULT FALSE;
+    END IF;
 END $$;
 """
 
 
 def esegui_migrazione():
-    print("[MIGRATION] Verifica e aggiornamento schema categorie (Issue #30 & #55)...")
+    print("[MIGRATION] Verifica e aggiornamento schema categorie e utenti (Issue #30, #55, #79)...")
     with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE utenti ADD COLUMN IF NOT EXISTS is_vip BOOLEAN DEFAULT FALSE;"))
         conn.execute(text(MIGRATION_SQL))
 
     # Popola le categorie di base per eventuali utenti che non hanno ancora alcuna categoria

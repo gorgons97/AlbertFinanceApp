@@ -56,6 +56,7 @@ class Utente(Base):
     cognome        = Column(String, index=True)
     email          = Column(String, unique=True, index=True)
     password_hash  = Column(String, nullable=True)
+    is_vip         = Column(Boolean, default=False, nullable=False)
     data_creazione = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relazioni
