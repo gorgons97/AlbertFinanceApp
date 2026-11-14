@@ -131,10 +131,8 @@ def get_current_user(
         db.add(nuovo_utente)
         db.flush()
 
-        portafoglio_generale = Portafoglio(nome="Generale", valore=0, tipo=1)
-        db.add(portafoglio_generale)
-        db.flush()
-        nuovo_utente.portafogli.append(portafoglio_generale)
+        from .portafogli import crea_portafogli_base_per_utente
+        crea_portafogli_base_per_utente(db, nuovo_utente, lingua=lingua)
 
         from .categorie import crea_categorie_base_per_utente
         crea_categorie_base_per_utente(db, nuovo_utente.id_utente, lingua=lingua)
@@ -175,11 +173,9 @@ def registra_utente(user: UserCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(nuovo_utente)
 
-    # Crea il portafoglio "Generale" e le categorie di base automaticamente
-    portafoglio_generale = Portafoglio(nome="Generale", valore=0, tipo=1)
-    db.add(portafoglio_generale)
-    db.flush()
-    nuovo_utente.portafogli.append(portafoglio_generale)
+    # Crea i portafogli di base (Generale, Portafoglio, Conto corrente) e le categorie di base
+    from .portafogli import crea_portafogli_base_per_utente
+    crea_portafogli_base_per_utente(db, nuovo_utente, lingua=user.lingua or "it")
 
     from .categorie import crea_categorie_base_per_utente
     crea_categorie_base_per_utente(db, nuovo_utente.id_utente, lingua=user.lingua or "it")
