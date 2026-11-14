@@ -168,7 +168,14 @@ const Login = () => {
             setTimeout(() => navigate('/dashboard'), 500);
 
         } catch (error) {
-            setMessage(trd(error.response?.data?.detail) || error.message || t('Errore durante il login'));
+            const detail = error.response?.data?.detail;
+            if (typeof detail === 'string' && detail.trim()) {
+                setMessage(trd(detail));
+            } else if (error.response?.status === 401 || error.response?.status === 400) {
+                setMessage(t('Credenziali non valide'));
+            } else {
+                setMessage(t('Credenziali non valide'));
+            }
         } finally {
             setIsLoading(false);
         }

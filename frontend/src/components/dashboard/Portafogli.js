@@ -219,9 +219,9 @@ const Portafogli = () => {
                                 <>
                                     <span className="pf-icon">{TIPI_ICONE[pf.tipo] || '👛'}</span>
                                     <span className="pf-name">{pf.nome}</span>
+                                    <span className="pf-valore">{parseFloat(pf.valore).toFixed(2)} €</span>
                                     {pf.ruolo === 'cointestatario' && <span className="pf-ruolo-badge">{t("condiviso")}</span>}
                                     <span className="pf-tipo-label">{t(TIPI_LABELS[pf.tipo] || pf.tipo)}</span>
-                                    <span className="pf-valore">{parseFloat(pf.valore).toFixed(2)} €</span>
                                     {!isGenerale(pf) && (
                                         <>
                                             <button className="pf-invite-btn"
