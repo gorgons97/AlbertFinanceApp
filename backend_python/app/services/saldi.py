@@ -21,6 +21,7 @@ Regole rispettate (coerenti con eliminazione.py):
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from typing import Optional
+from decimal import Decimal, ROUND_HALF_UP
 
 from ..models import Portafoglio, Transazione, utenti_portafogli
 
@@ -57,12 +58,15 @@ def ricalcola_saldo(db: Session, id_portafoglio: int) -> Optional[float]:
         Transazione.id_utente.in_(membri),
         Transazione.nascosto == False,
     )
+    zero = Decimal("0.00")
     entrate = sum(
-        float(t.importo) for t in q.filter(Transazione.direzione == 2).all()
+        (Decimal(str(t.importo)) if t.importo is not None else zero)
+        for t in q.filter(Transazione.direzione == 2).all()
     )
     uscite = sum(
-        float(t.importo) for t in q.filter(Transazione.direzione == 1).all()
+        (Decimal(str(t.importo)) if t.importo is not None else zero)
+        for t in q.filter(Transazione.direzione == 1).all()
     )
-    saldo = round(entrate - uscite, 2)
+    saldo = (entrate - uscite).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     pf.valore = saldo
-    return saldo
+    return float(saldo)

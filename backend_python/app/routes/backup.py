@@ -3,6 +3,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from datetime import date as date_type, datetime
 from typing import Optional
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from io import BytesIO, StringIO
 import csv, io, os
 from ..database import get_db
@@ -34,11 +35,14 @@ def _debug(msg: str):
         print(f"[IMPORT-DEBUG] {msg}", flush=True)
 
 
-def _parse_importo(v):
-    """Converte un valore a float, gestisce stringhe e numeri."""
-    if v is None: return 0.0
-    try: return round(float(str(v).replace(',', '.')), 2)
-    except: return 0.0
+def _parse_importo(v) -> Decimal:
+    """Converte un valore a Decimal(0.01), gestisce stringhe e numeri."""
+    if v is None:
+        return Decimal("0.00")
+    try:
+        return Decimal(str(v).strip().replace(',', '.')).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    except (InvalidOperation, ValueError):
+        return Decimal("0.00")
 
 
 # Righe di esempio: Data, Conto, Categoria, Descrizione, Importo, Tipo
@@ -437,7 +441,7 @@ def esporta_backup(
             t.portafoglio.nome if t.portafoglio else "",
             t.categoria.nome if t.categoria else "",
             t.descrizione or "",
-            str(float(t.importo)) if t.importo else "0",
+            str(Decimal(str(t.importo)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) if t.importo else "0.00",
             TIPO_TRANSAZIONE.get(t.tipo, 'spesa'),
             nome_madre,
         ])
@@ -462,7 +466,7 @@ def esporta_backup(
 
         if out and inn:
             data = str(key[0]) if key[0] else ""
-            importo = str(float(key[1])) if key[1] else "0"
+            importo = str(Decimal(str(key[1])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)) if key[1] else "0.00"
             descrizione = key[2] or ""
             conto_origine = out.portafoglio.nome if out.portafoglio else ""
             conto_destinazione = inn.portafoglio.nome if inn.portafoglio else ""

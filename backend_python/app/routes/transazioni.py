@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import select, func
 from pydantic import BaseModel, validator
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from datetime import date as date_type, datetime
 from typing import Optional
 from ..database import get_db
@@ -24,6 +24,25 @@ def _tipo_str(tipo_int: int) -> str:
 
 def _tipo_int(tipo_str: str) -> int:
     return TIPO_TRANSAZIONE_REV.get(tipo_str, 1)
+
+
+def _to_decimal(val) -> Decimal:
+    if val is None:
+        return Decimal("0.00")
+    return Decimal(str(val)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def _parse_mese(mese: str) -> tuple[date_type, date_type]:
+    parts = mese.split("-")
+    if len(parts) != 2 or len(parts[0]) != 4 or len(parts[1]) not in (1, 2):
+        raise HTTPException(status_code=422, detail="Formato mese non valido. Usa YYYY-MM")
+    try:
+        anno, m = int(parts[0]), int(parts[1])
+        inizio_mese = date_type(anno, m, 1)
+        fine_mese = date_type(anno + 1, 1, 1) if m == 12 else date_type(anno, m + 1, 1)
+        return inizio_mese, fine_mese
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Formato mese non valido. Usa YYYY-MM")
 
 
 def _get_nome_utente_condiviso(db: Session, id_utente: int, id_utente_login: int) -> Optional[str]:
@@ -82,6 +101,15 @@ class TransazioneCreate(BaseModel):
             raise ValueError(f"Tipo non valido. Scegli tra: {', '.join(TIPI_VALIDI)}")
         return v
 
+    @validator('data_transazione')
+    def valida_data(cls, v):
+        if v is not None and v != "":
+            try:
+                date_type.fromisoformat(v)
+            except ValueError:
+                raise ValueError("Formato data_transazione non valido. Usa YYYY-MM-DD")
+        return v
+
 
 class TransazioneUpdate(BaseModel):
     id_portafoglio: int
@@ -97,13 +125,31 @@ class TransazioneUpdate(BaseModel):
             raise ValueError(f"Tipo non valido. Scegli tra: {', '.join(TIPI_VALIDI)}")
         return v
 
+    @validator('data_transazione')
+    def valida_data(cls, v):
+        if v is not None and v != "":
+            try:
+                date_type.fromisoformat(v)
+            except ValueError:
+                raise ValueError("Formato data_transazione non valido. Usa YYYY-MM-DD")
+        return v
+
 
 class TrasferimentoCreate(BaseModel):
     id_portafoglio_origine: int
     id_portafoglio_destinazione: int
     importo: float
     descrizione: Optional[str] = ""
-    data_transazione: Optional[str] = None   
+    data_transazione: Optional[str] = None
+
+    @validator('data_transazione')
+    def valida_data(cls, v):
+        if v is not None and v != "":
+            try:
+                date_type.fromisoformat(v)
+            except ValueError:
+                raise ValueError("Formato data_transazione non valido. Usa YYYY-MM-DD")
+        return v
 
 
 class TransazioneOut(BaseModel):
@@ -170,19 +216,11 @@ def lista_transazioni(
         ]
         query = query.filter(Transazione.id_categoria.in_([id_categoria, *sub_ids]))
     if mese:
-        try:
-            anno, m = map(int, mese.split('-'))
-            inizio_mese = date_type(anno, m, 1)
-            if m == 12:
-                fine_mese = date_type(anno + 1, 1, 1)
-            else:
-                fine_mese = date_type(anno, m + 1, 1)
-            query = query.filter(
-                Transazione.data_transazione >= inizio_mese,
-                Transazione.data_transazione < fine_mese,
-            )
-        except (ValueError, IndexError):
-            pass
+        inizio_mese, fine_mese = _parse_mese(mese)
+        query = query.filter(
+            Transazione.data_transazione >= inizio_mese,
+            Transazione.data_transazione < fine_mese,
+        )
     if data_inizio:
         try:
             query = query.filter(Transazione.data_transazione >= date_type.fromisoformat(data_inizio))
@@ -238,24 +276,25 @@ def report_transazioni(
             try: q = q.filter(Transazione.data_transazione <= date_type.fromisoformat(data_fine))
             except ValueError: pass
         if mese:
-            try:
-                anno, m = map(int, mese.split('-'))
-                inizio = date_type(anno, m, 1)
-                fine = date_type(anno + 1, 1, 1) if m == 12 else date_type(anno, m + 1, 1)
-                q = q.filter(Transazione.data_transazione >= inizio,
-                             Transazione.data_transazione < fine)
-            except (ValueError, IndexError):
-                pass
+            inizio, fine = _parse_mese(mese)
+            q = q.filter(Transazione.data_transazione >= inizio,
+                         Transazione.data_transazione < fine)
         return q
 
-    # ── Totali spese/entrate (escludendo i trasferimenti interni) ──
+    if mese:
+        _parse_mese(mese)
+
+    # ── Totali spese/entrate (escludendo i trasferimenti interni) con Decimal ──
     q_tot = _filtra(db.query(
         Transazione.tipo,
         func.coalesce(func.sum(Transazione.importo), 0),
     ))
-    righe_tot = {r[0]: float(r[1]) for r in q_tot.group_by(Transazione.tipo).all()}
-    spese = round(righe_tot.get(1, 0.0), 2)
-    entrate = round(righe_tot.get(2, 0.0), 2)
+    righe_tot = {r[0]: _to_decimal(r[1]) for r in q_tot.group_by(Transazione.tipo).all()}
+    spese_dec = righe_tot.get(1, Decimal("0.00"))
+    entrate_dec = righe_tot.get(2, Decimal("0.00"))
+    saldo_dec = (entrate_dec - spese_dec).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    spese = float(spese_dec)
+    entrate = float(entrate_dec)
 
     # ── Per categoria (nome + importo, per tipo) ──
     q_cat = _filtra(db.query(
@@ -264,51 +303,52 @@ def report_transazioni(
     )).join(Categoria, Transazione.id_categoria == Categoria.id_categoria)
     per_categoria = []
     for nome, t, imp in q_cat.group_by(Categoria.nome, Transazione.tipo).all():
-        per_categoria.append({"nome": nome, "tipo": _tipo_str(t), "importo": round(float(imp), 2)})
-    # percentuale del peso rispetto al totale del proprio tipo (spesa o guadagno)
-    for c in per_categoria:
-        tot = entrate if c["tipo"] == "guadagno" else spese
-        c["percentuale"] = round((c["importo"] / tot * 100), 1) if tot else 0.0
+        imp_dec = _to_decimal(imp)
+        tot_dec = entrate_dec if _tipo_str(t) == "guadagno" else spese_dec
+        perc = float((imp_dec * Decimal("100") / tot_dec).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)) if tot_dec else 0.0
+        per_categoria.append({
+            "nome": nome,
+            "tipo": _tipo_str(t),
+            "importo": float(imp_dec),
+            "percentuale": perc,
+        })
     per_categoria.sort(key=lambda x: -x["importo"])
 
     # ── Per mese (trend). Se è selezionato un mese unico, mostra gli ultimi 6 mesi ──
     if mese:
-        try:
-            anno, m = map(int, mese.split('-'))
-            # finestra: 5 mesi prima del mese selezionato
-            mese_idx = anno * 12 + (m - 1)
-            inizio_trend = date_type((mese_idx - 5) // 12, (mese_idx - 5) % 12 + 1, 1)
-            fine_trend = date_type((mese_idx + 1) // 12, (mese_idx + 1) % 12 + 1, 1) if mese_idx % 12 == 11 else date_type((mese_idx + 1) // 12, (mese_idx + 1) % 12 + 1, 1)
-            q_mese = db.query(
-                func.to_char(Transazione.data_transazione, 'YYYY-MM').label('mese'),
-                Transazione.tipo,
-                func.coalesce(func.sum(Transazione.importo), 0),
-            ).filter(
-                Transazione.id_portafoglio.in_(portafogli_ids),
-                Transazione.nascosto == False,
-                Transazione.data_transazione >= inizio_trend,
-                Transazione.data_transazione < fine_trend,
-            )
-            if id_portafoglio:
-                q_mese = q_mese.filter(Transazione.id_portafoglio == id_portafoglio)
-            if id_categoria:
-                sub_ids = [
-                    r[0] for r in db.query(Categoria.id_categoria).filter(
-                        Categoria.id_categoria_padre == id_categoria
-                    ).all()
-                ]
-                q_mese = q_mese.filter(Transazione.id_categoria.in_([id_categoria, *sub_ids]))
-            if tipo and tipo in TIPI_VALIDI:
-                q_mese = q_mese.filter(Transazione.tipo == _tipo_int(tipo))
-            per_mese_raw = q_mese.group_by('mese', Transazione.tipo).all()
-            per_mese = {}
-            for ms, t, imp in per_mese_raw:
-                d = per_mese.setdefault(ms, {"mese": ms, "spese": 0.0, "entrate": 0.0})
-                if t == 1: d["spese"] = round(float(imp), 2)
-                elif t == 2: d["entrate"] = round(float(imp), 2)
-            per_mese = [per_mese[k] for k in sorted(per_mese.keys())]
-        except (ValueError, IndexError):
-            per_mese = []
+        inizio_m, _ = _parse_mese(mese)
+        anno, m = inizio_m.year, inizio_m.month
+        mese_idx = anno * 12 + (m - 1)
+        inizio_trend = date_type((mese_idx - 5) // 12, (mese_idx - 5) % 12 + 1, 1)
+        fine_trend = date_type((mese_idx + 1) // 12, (mese_idx + 1) % 12 + 1, 1)
+        q_mese = db.query(
+            func.to_char(Transazione.data_transazione, 'YYYY-MM').label('mese'),
+            Transazione.tipo,
+            func.coalesce(func.sum(Transazione.importo), 0),
+        ).filter(
+            Transazione.id_portafoglio.in_(portafogli_ids),
+            Transazione.nascosto == False,
+            Transazione.data_transazione >= inizio_trend,
+            Transazione.data_transazione < fine_trend,
+        )
+        if id_portafoglio:
+            q_mese = q_mese.filter(Transazione.id_portafoglio == id_portafoglio)
+        if id_categoria:
+            sub_ids = [
+                r[0] for r in db.query(Categoria.id_categoria).filter(
+                    Categoria.id_categoria_padre == id_categoria
+                ).all()
+            ]
+            q_mese = q_mese.filter(Transazione.id_categoria.in_([id_categoria, *sub_ids]))
+        if tipo and tipo in TIPI_VALIDI:
+            q_mese = q_mese.filter(Transazione.tipo == _tipo_int(tipo))
+        per_mese_raw = q_mese.group_by('mese', Transazione.tipo).all()
+        per_mese = {}
+        for ms, t, imp in per_mese_raw:
+            d = per_mese.setdefault(ms, {"mese": ms, "spese": 0.0, "entrate": 0.0})
+            if t == 1: d["spese"] = float(_to_decimal(imp))
+            elif t == 2: d["entrate"] = float(_to_decimal(imp))
+        per_mese = [per_mese[k] for k in sorted(per_mese.keys())]
     else:
         q_mese = _filtra(db.query(
             func.to_char(Transazione.data_transazione, 'YYYY-MM').label('mese'),
@@ -319,8 +359,8 @@ def report_transazioni(
         per_mese = {}
         for ms, t, imp in per_mese_raw:
             d = per_mese.setdefault(ms, {"mese": ms, "spese": 0.0, "entrate": 0.0})
-            if t == 1: d["spese"] = round(float(imp), 2)
-            elif t == 2: d["entrate"] = round(float(imp), 2)
+            if t == 1: d["spese"] = float(_to_decimal(imp))
+            elif t == 2: d["entrate"] = float(_to_decimal(imp))
         per_mese = [per_mese[k] for k in sorted(per_mese.keys())]
 
     # ── Per portafoglio ──
@@ -331,12 +371,12 @@ def report_transazioni(
     per_portafoglio = {}
     for nome, t, imp in q_pf.group_by(Portafoglio.nome, Transazione.tipo).all():
         d = per_portafoglio.setdefault(nome, {"nome": nome, "spese": 0.0, "entrate": 0.0})
-        if t == 1: d["spese"] = round(float(imp), 2)
-        elif t == 2: d["entrate"] = round(float(imp), 2)
+        if t == 1: d["spese"] = float(_to_decimal(imp))
+        elif t == 2: d["entrate"] = float(_to_decimal(imp))
     per_portafoglio = sorted(per_portafoglio.values(), key=lambda x: -(x["spese"] + x["entrate"]))
 
     return {
-        "totali": {"spese": spese, "entrate": entrate, "saldo": round(entrate - spese, 2)},
+        "totali": {"spese": spese, "entrate": entrate, "saldo": float(saldo_dec)},
         "per_categoria": per_categoria,
         "per_mese": per_mese,
         "per_portafoglio": per_portafoglio,
@@ -360,7 +400,7 @@ def crea_transazione(data: TransazioneCreate, user: Utente = Depends(get_current
     trans = Transazione(
         id_utente=user.id_utente, id_portafoglio=data.id_portafoglio,
         id_categoria=data.id_categoria, tipo=tipo_int, direzione=direzione,
-        importo=round(data.importo, 2), descrizione=data.descrizione or "",
+        importo=_to_decimal(data.importo), descrizione=data.descrizione or "",
     )
     if data.data_transazione:
         trans.data_transazione = date_type.fromisoformat(data.data_transazione)
@@ -392,7 +432,7 @@ def modifica_transazione(
     t.id_categoria = data.id_categoria
     t.tipo = _tipo_int(data.tipo)
     t.direzione = 1 if _tipo_int(data.tipo) == 1 else 2
-    t.importo = round(data.importo, 2)
+    t.importo = _to_decimal(data.importo)
     t.descrizione = data.descrizione or ""
     if data.data_transazione:
         t.data_transazione = date_type.fromisoformat(data.data_transazione)
@@ -425,7 +465,7 @@ def crea_trasferimento(data: TrasferimentoCreate, user: Utente = Depends(get_cur
     if not cat_in:
         cat_in = Categoria(nome="Trasferimento in entrata", tipo=3); db.add(cat_in); db.flush()
 
-    importo = round(data.importo, 2)
+    importo = _to_decimal(data.importo)
     desc = data.descrizione or f"Trasferimento da {pf_orig.nome} a {pf_dest.nome}"
 
 
