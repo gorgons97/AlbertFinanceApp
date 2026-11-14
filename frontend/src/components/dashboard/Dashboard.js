@@ -461,9 +461,21 @@ const DashboardHome = () => {
                             month: 'long',
                             year: 'numeric'
                         }).replace(/^\w/, c => c.toUpperCase());
+                        const dayUscite = items
+                            .filter(tr => Number(tr.direzione) === 1 || tr.tipo === 'spesa')
+                            .reduce((sum, tr) => sum + parseFloat(tr.importo || 0), 0);
+                        const dayEntrate = items
+                            .filter(tr => Number(tr.direzione) === 2 || tr.tipo === 'guadagno')
+                            .reduce((sum, tr) => sum + parseFloat(tr.importo || 0), 0);
                         return (
                             <div key={date} className="transazioni-group">
-                                <div className="transazioni-group-header">{formattedDate}</div>
+                                <div className="transazioni-group-header">
+                                    <span className="transazioni-group-date">{formattedDate}</span>
+                                    <div className="transazioni-group-totals">
+                                        <span className="transazioni-group-uscita">-{dayUscite.toFixed(2)} €</span>
+                                        <span className="transazioni-group-entrata">+{dayEntrate.toFixed(2)} €</span>
+                                    </div>
+                                </div>
                                 {items.sort((a, b) => (b.ora_transazione || '').localeCompare(a.ora_transazione || '')).map(tr => (
                                     <li key={tr.id_transazione} className="transazioni-item">
                                         <span className="tr-icon">{TIPI_ICONE[tr.tipo] || '💳'}</span>

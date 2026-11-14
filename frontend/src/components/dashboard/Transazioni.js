@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { trd } from '../../i18n';
+import { trd, getLocale } from '../../i18n';
 import { useTranslation } from 'react-i18next';
 import api from '../../api';
 import ConfirmModal from './ConfirmModal';
@@ -231,6 +231,15 @@ const Transazioni = () => {
 
     if (loading) return <div className="transazioni-page"><p className="transazioni-loading">{t("Caricamento...")}</p></div>;
 
+    // Raggruppa per data
+    const grouped = transazioni.reduce((acc, tr) => {
+        const date = tr.data_transazione; // formato "YYYY-MM-DD"
+        if (!acc[date]) acc[date] = [];
+        acc[date].push(tr);
+        return acc;
+    }, {});
+    const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+
     return (
         <div className="transazioni-page">
             <h2>{t("Transazioni")}</h2>
@@ -370,68 +379,98 @@ const Transazioni = () => {
             {transazioni.length === 0 ? (
                 <div className="transazioni-empty"><span className="empty-icon">📋</span><p>{t("Nessuna transazione.")}</p></div>
             ) : (
-                <ul className="transazioni-list">
-                    {transazioni.map(tr => (
-                        <li key={tr.id_transazione} className="transazioni-item">
-                            {editingId === tr.id_transazione ? (
-                                <div className="transazioni-edit-row">
-                                    <select value={editTipo} onChange={e => { setEditTipo(e.target.value); const cf=categorie.filter(c=>c.tipo===e.target.value); if(cf.length)setEditCatId(String(cf[0].id_categoria)); }}>
-                                        <option value="spesa">💸 {t("Spesa")}</option>
-                                        <option value="guadagno">💰 {t("Guadagno")}</option>
-                                    </select>
-                                    <select value={editPfId} onChange={e => setEditPfId(e.target.value)}>
-                                        {portafogli.map(p => <option key={p.id_portafoglio} value={p.id_portafoglio}>{p.nome}</option>)}
-                                    </select>
-                                    <select value={editCatId} onChange={e => setEditCatId(e.target.value)}>
-                                        {editCatDisp.map(c => (
-                                            <option key={c.id_categoria} value={c.id_categoria}>
-                                                {c.id_categoria_padre ? `↳ ${c.nome} (${c.nome_categoria_padre})` : c.nome}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <input type="number" value={editImporto} onChange={e => setEditImporto(e.target.value)} step="0.01" min="0.01" />
-                                    <input type="date" value={editData} onChange={e => setEditData(e.target.value)} />
-                                    <input type="time" value={editOra} onChange={e => setEditOra(e.target.value)} />
-                                    <input type="text" value={editDesc} onChange={e => setEditDesc(e.target.value)} placeholder={t("Descrizione")} maxLength={200} />
-                                    <div className="transazioni-edit-actions">
-                                        <button className="portafogli-edit-save" onClick={() => salvaModifica(tr.id_transazione)} title={t("Salva")}>
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 13l4 4L19 7"/></svg>
-                                        </button>
-                                        <button className="portafogli-edit-cancel" onClick={annullaModifica} title={t("Annulla")}>
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                                        </button>
+                <div className="transazioni-list">
+                    {sortedDates.map(date => {
+                        const items = grouped[date];
+                        const dateObj = new Date(date + 'T00:00:00');
+                        const formattedDate = dateObj.toLocaleDateString(getLocale(), {
+                            weekday: 'long',
+                            day: 'numeric',
+                            month: 'long',
+                            year: 'numeric'
+                        }).replace(/^\w/, c => c.toUpperCase());
+                        const dayUscite = items
+                            .filter(tr => Number(tr.direzione) === 1 || tr.tipo === 'spesa')
+                            .reduce((sum, tr) => sum + parseFloat(tr.importo || 0), 0);
+                        const dayEntrate = items
+                            .filter(tr => Number(tr.direzione) === 2 || tr.tipo === 'guadagno')
+                            .reduce((sum, tr) => sum + parseFloat(tr.importo || 0), 0);
+
+                        return (
+                            <div key={date} className="transazioni-group">
+                                <div className="transazioni-group-header">
+                                    <span className="transazioni-group-date">{formattedDate}</span>
+                                    <div className="transazioni-group-totals">
+                                        <span className="transazioni-group-uscita">-{dayUscite.toFixed(2)} €</span>
+                                        <span className="transazioni-group-entrata">+{dayEntrate.toFixed(2)} €</span>
                                     </div>
                                 </div>
-                            ) : (
-                                <>
-                                    <span className="tr-icon">{TIPI_ICONE[tr.tipo] || '💳'}</span>
-                                    <div className="tr-info">
-                                        <span className="tr-desc">{tr.descrizione || t(TIPO_LABEL[tr.tipo])}</span>
-                                        <span className="tr-meta">{tr.nome_portafoglio} · {tr.nome_categoria} · {tr.data_transazione}{tr.ora_transazione ? ` · ${tr.ora_transazione.slice(0, 5)}` : ''}</span>
-                                    </div>
-                                    <span className={`tr-importo ${Number(tr.direzione)===2?'tr-importo-positivo':'tr-importo-negativo'}`}>
-                                        {Number(tr.direzione)===2?'+':'-'}{parseFloat(tr.importo).toFixed(2)} €
-                                    </span>
-                                    {!tr.nome_utente ? (
-                                    <div className='tr-coda'>
-                                        <button className="pf-edit-btn" onClick={() => iniziaModifica(tr)} title={t("Modifica")}>
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                                            </svg>
-                                        </button>
-                                        <button className="pf-delete-btn" onClick={() => setDeleteTarget(tr)} title={t("Elimina")}>
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                                            </svg>
-                                        </button>
-                                    </div>
-                                    ) :  <span className="tr-nome-utente">{tr.nome_utente}</span>}
-                                </>
-                            )}
-                        </li>
-                    ))}
-                </ul>
+                                <ul className="transazioni-group-items">
+                                    {items.sort((a, b) => (b.ora_transazione || '').localeCompare(a.ora_transazione || '')).map(tr => (
+                                        <li key={tr.id_transazione} className="transazioni-item">
+                                            {editingId === tr.id_transazione ? (
+                                                <div className="transazioni-edit-row">
+                                                    <select value={editTipo} onChange={e => { setEditTipo(e.target.value); const cf=categorie.filter(c=>c.tipo===e.target.value); if(cf.length)setEditCatId(String(cf[0].id_categoria)); }}>
+                                                        <option value="spesa">💸 {t("Spesa")}</option>
+                                                        <option value="guadagno">💰 {t("Guadagno")}</option>
+                                                    </select>
+                                                    <select value={editPfId} onChange={e => setEditPfId(e.target.value)}>
+                                                        {portafogli.map(p => <option key={p.id_portafoglio} value={p.id_portafoglio}>{p.nome}</option>)}
+                                                    </select>
+                                                    <select value={editCatId} onChange={e => setEditCatId(e.target.value)}>
+                                                        {editCatDisp.map(c => (
+                                                            <option key={c.id_categoria} value={c.id_categoria}>
+                                                                {c.id_categoria_padre ? `↳ ${c.nome} (${c.nome_categoria_padre})` : c.nome}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                    <input type="number" value={editImporto} onChange={e => setEditImporto(e.target.value)} step="0.01" min="0.01" />
+                                                    <input type="date" value={editData} onChange={e => setEditData(e.target.value)} />
+                                                    <input type="time" value={editOra} onChange={e => setEditOra(e.target.value)} />
+                                                    <input type="text" value={editDesc} onChange={e => setEditDesc(e.target.value)} placeholder={t("Descrizione")} maxLength={200} />
+                                                    <div className="transazioni-edit-actions">
+                                                        <button className="portafogli-edit-save" onClick={() => salvaModifica(tr.id_transazione)} title={t("Salva")}>
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 13l4 4L19 7"/></svg>
+                                                        </button>
+                                                        <button className="portafogli-edit-cancel" onClick={annullaModifica} title={t("Annulla")}>
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    <span className="tr-icon">{TIPI_ICONE[tr.tipo] || '💳'}</span>
+                                                    <div className="tr-info">
+                                                        <span className="tr-desc">{tr.descrizione || t(TIPO_LABEL[tr.tipo])}</span>
+                                                        <span className="tr-meta">{tr.nome_portafoglio} · {tr.nome_categoria} · {tr.data_transazione}{tr.ora_transazione ? ` · ${tr.ora_transazione.slice(0, 5)}` : ''}</span>
+                                                    </div>
+                                                    <span className={`tr-importo ${Number(tr.direzione)===2?'tr-importo-positivo':'tr-importo-negativo'}`}>
+                                                        {Number(tr.direzione)===2?'+':'-'}{parseFloat(tr.importo).toFixed(2)} €
+                                                    </span>
+                                                    {!tr.nome_utente ? (
+                                                    <div className='tr-coda'>
+                                                        <button className="pf-edit-btn" onClick={() => iniziaModifica(tr)} title={t("Modifica")}>
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                                                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                                                            </svg>
+                                                        </button>
+                                                        <button className="pf-delete-btn" onClick={() => setDeleteTarget(tr)} title={t("Elimina")}>
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                                <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                                            </svg>
+                                                        </button>
+                                                    </div>
+                                                    ) :  <span className="tr-nome-utente">{tr.nome_utente}</span>}
+                                                </>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        );
+                    })}
+                </div>
             )}
 
             <ConfirmModal isOpen={!!deleteTarget} title={t("Elimina transazione")}
