@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import select, func
 from pydantic import BaseModel, validator
 from decimal import Decimal, ROUND_HALF_UP
-from datetime import date as date_type, datetime
+from datetime import date as date_type, time as time_type, datetime
 from typing import Optional
 from ..database import get_db
 from ..services.saldi import ricalcola_saldo
@@ -94,6 +94,7 @@ class TransazioneCreate(BaseModel):
     importo: float
     descrizione: Optional[str] = ""
     data_transazione: Optional[str] = None
+    ora_transazione: Optional[str] = None
 
     @validator('tipo')
     def valida_tipo(cls, v):
@@ -108,6 +109,15 @@ class TransazioneCreate(BaseModel):
                 date_type.fromisoformat(v)
             except ValueError:
                 raise ValueError("Formato data_transazione non valido. Usa YYYY-MM-DD")
+        return v
+
+    @validator('ora_transazione')
+    def valida_ora(cls, v):
+        if v is not None and v != "":
+            try:
+                time_type.fromisoformat(v)
+            except ValueError:
+                raise ValueError("Formato ora_transazione non valido. Usa HH:MM o HH:MM:SS")
         return v
 
 
@@ -118,6 +128,7 @@ class TransazioneUpdate(BaseModel):
     importo: float
     descrizione: Optional[str] = ""
     data_transazione: Optional[str] = None
+    ora_transazione: Optional[str] = None
 
     @validator('tipo')
     def valida_tipo(cls, v):
@@ -134,6 +145,15 @@ class TransazioneUpdate(BaseModel):
                 raise ValueError("Formato data_transazione non valido. Usa YYYY-MM-DD")
         return v
 
+    @validator('ora_transazione')
+    def valida_ora(cls, v):
+        if v is not None and v != "":
+            try:
+                time_type.fromisoformat(v)
+            except ValueError:
+                raise ValueError("Formato ora_transazione non valido. Usa HH:MM o HH:MM:SS")
+        return v
+
 
 class TrasferimentoCreate(BaseModel):
     id_portafoglio_origine: int
@@ -141,6 +161,7 @@ class TrasferimentoCreate(BaseModel):
     importo: float
     descrizione: Optional[str] = ""
     data_transazione: Optional[str] = None
+    ora_transazione: Optional[str] = None
 
     @validator('data_transazione')
     def valida_data(cls, v):
@@ -149,6 +170,15 @@ class TrasferimentoCreate(BaseModel):
                 date_type.fromisoformat(v)
             except ValueError:
                 raise ValueError("Formato data_transazione non valido. Usa YYYY-MM-DD")
+        return v
+
+    @validator('ora_transazione')
+    def valida_ora(cls, v):
+        if v is not None and v != "":
+            try:
+                time_type.fromisoformat(v)
+            except ValueError:
+                raise ValueError("Formato ora_transazione non valido. Usa HH:MM o HH:MM:SS")
         return v
 
 
@@ -404,6 +434,8 @@ def crea_transazione(data: TransazioneCreate, user: Utente = Depends(get_current
     )
     if data.data_transazione:
         trans.data_transazione = date_type.fromisoformat(data.data_transazione)
+    if data.ora_transazione:
+        trans.ora_transazione = time_type.fromisoformat(data.ora_transazione)
 
     db.add(trans); db.flush()
     _aggiorna_saldo_portafoglio(db, data.id_portafoglio, user.id_utente)
@@ -436,6 +468,8 @@ def modifica_transazione(
     t.descrizione = data.descrizione or ""
     if data.data_transazione:
         t.data_transazione = date_type.fromisoformat(data.data_transazione)
+    if data.ora_transazione:
+        t.ora_transazione = time_type.fromisoformat(data.ora_transazione)
 
     _aggiorna_saldo_portafoglio(db, data.id_portafoglio, user.id_utente)
     if old_pf != data.id_portafoglio:
@@ -474,6 +508,8 @@ def crea_trasferimento(data: TrasferimentoCreate, user: Utente = Depends(get_cur
     
     if data.data_transazione:
         uscita.data_transazione = date_type.fromisoformat(data.data_transazione)
+    if data.ora_transazione:
+        uscita.ora_transazione = time_type.fromisoformat(data.ora_transazione)
 
     db.add(uscita); db.flush()
 
@@ -483,6 +519,8 @@ def crea_trasferimento(data: TrasferimentoCreate, user: Utente = Depends(get_cur
 
     if data.data_transazione:
         entrata.data_transazione = date_type.fromisoformat(data.data_transazione)
+    if data.ora_transazione:
+        entrata.ora_transazione = time_type.fromisoformat(data.ora_transazione)
         
     db.add(entrata); db.flush()
     uscita.id_transazione_collegata = entrata.id_transazione

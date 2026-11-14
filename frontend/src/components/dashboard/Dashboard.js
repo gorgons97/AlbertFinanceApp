@@ -217,6 +217,10 @@ const QuickAddFAB = () => {
     const [catId, setCatId] = useState('');
     const [importo, setImporto] = useState('');
     const [data, setData] = useState(() => new Date().toISOString().split('T')[0]);
+    const [ora, setOra] = useState(() => {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    });
     const [desc, setDesc] = useState('');
     const [msg, setMsg] = useState('');
 
@@ -241,7 +245,15 @@ const QuickAddFAB = () => {
         } catch { setMsg(t('Errore caricamento dati')); }
     };
 
-    const chiudi = () => { setOpen(false); setMsg(''); setImporto(''); setData(''); setDesc(''); };
+    const chiudi = () => {
+        setOpen(false);
+        setMsg('');
+        setImporto('');
+        setData(new Date().toISOString().split('T')[0]);
+        const d = new Date();
+        setOra(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+        setDesc('');
+    };
 
     const invia = async (e) => {
         e.preventDefault();
@@ -267,6 +279,7 @@ const QuickAddFAB = () => {
                     id_portafoglio_destinazione: parseInt(pfIdDest),
                     importo: parseFloat(importo),
                     data_transazione: data,  
+                    ora_transazione: ora || undefined,
                     descrizione: desc.trim() || t('Trasferimento'),
                 });
                 chiudi();
@@ -286,6 +299,7 @@ const QuickAddFAB = () => {
                 tipo,
                 importo: parseFloat(importo),
                 data_transazione: data,  
+                ora_transazione: ora || undefined,
                 descrizione: desc.trim(),
             });
             chiudi();
@@ -354,8 +368,12 @@ const QuickAddFAB = () => {
 
                             <input type="number" placeholder={t('Importo')} value={importo}
                                 onChange={e => setImporto(e.target.value)} step="0.01" min="0.01" required />
-                            <input type="date" className="transazioni-input transazioni-input-data"
-                                   value={data} onChange={e => setData(e.target.value)} />
+                            <div style={{ display: 'flex', gap: '0.5rem' }}>
+                                <input type="date" className="transazioni-input transazioni-input-data" style={{ flex: 1 }}
+                                       value={data} onChange={e => setData(e.target.value)} />
+                                <input type="time" className="transazioni-input transazioni-input-data" style={{ width: '120px' }}
+                                       value={ora} onChange={e => setOra(e.target.value)} />
+                            </div>
                             <input type="text" placeholder={t('Descrizione (opzionale)')} value={desc}
                                 onChange={e => setDesc(e.target.value)} maxLength={200} />
                             <div className="quickadd-actions">
@@ -443,15 +461,27 @@ const DashboardHome = () => {
                             month: 'long',
                             year: 'numeric'
                         }).replace(/^\w/, c => c.toUpperCase());
+                        const dayUscite = items
+                            .filter(tr => Number(tr.direzione) === 1 || tr.tipo === 'spesa')
+                            .reduce((sum, tr) => sum + parseFloat(tr.importo || 0), 0);
+                        const dayEntrate = items
+                            .filter(tr => Number(tr.direzione) === 2 || tr.tipo === 'guadagno')
+                            .reduce((sum, tr) => sum + parseFloat(tr.importo || 0), 0);
                         return (
                             <div key={date} className="transazioni-group">
-                                <div className="transazioni-group-header">{formattedDate}</div>
-                                {items.map(tr => (
+                                <div className="transazioni-group-header">
+                                    <span className="transazioni-group-date">{formattedDate}</span>
+                                    <div className="transazioni-group-totals">
+                                        <span className="transazioni-group-uscita">-{dayUscite.toFixed(2)} €</span>
+                                        <span className="transazioni-group-entrata">+{dayEntrate.toFixed(2)} €</span>
+                                    </div>
+                                </div>
+                                {items.sort((a, b) => (b.ora_transazione || '').localeCompare(a.ora_transazione || '')).map(tr => (
                                     <li key={tr.id_transazione} className="transazioni-item">
                                         <span className="tr-icon">{TIPI_ICONE[tr.tipo] || '💳'}</span>
                                         <div className="tr-info">
                                             <span className="tr-desc">{tr.descrizione || (tr.tipo === 'spesa' ? t('Spesa') : t('Guadagno'))}</span>
-                                            <span className="tr-meta">{tr.nome_portafoglio} · {tr.nome_categoria} · {tr.data_transazione} </span>
+                                            <span className="tr-meta">{tr.nome_portafoglio} · {tr.nome_categoria} · {tr.data_transazione}{tr.ora_transazione ? ` · ${tr.ora_transazione.slice(0, 5)}` : ''} </span>
                                         </div>
                                         <span className={`tr-importo ${Number(tr.direzione)===2?'tr-importo-positivo':'tr-importo-negativo'}`}>
                                             {Number(tr.direzione)===2?'+':'-'}{parseFloat(tr.importo).toFixed(2)} €
