@@ -404,7 +404,7 @@ const Registrazione = () => {
                                     type="text"
                                     id="nome"
                                     name="nome"
-                                    className={`form-control \${errors.nome ? 'error' : ''} \${touched.nome && !errors.nome && formData.nome ? 'success' : ''}`}
+                                    className={`form-control ${errors.nome ? 'error' : ''} ${touched.nome && !errors.nome && formData.nome ? 'success' : ''}`}
                                     placeholder={t('Inserisci il tuo nome')}
                                     value={formData.nome}
                                     onChange={handleInputChange}
@@ -437,7 +437,7 @@ const Registrazione = () => {
                                     type="text"
                                     id="cognome"
                                     name="cognome"
-                                    className={`form-control \${errors.cognome ? 'error' : ''} \${touched.cognome && !errors.cognome && formData.cognome ? 'success' : ''}`}
+                                    className={`form-control ${errors.cognome ? 'error' : ''} ${touched.cognome && !errors.cognome && formData.cognome ? 'success' : ''}`}
                                     placeholder={t('Inserisci il tuo cognome')}
                                     value={formData.cognome}
                                     onChange={handleInputChange}
@@ -471,7 +471,7 @@ const Registrazione = () => {
                                     type="email"
                                     id="email"
                                     name="email"
-                                    className={`form-control \${errors.email ? 'error' : ''} \${touched.email && !errors.email && formData.email ? 'success' : ''}`}
+                                    className={`form-control ${errors.email ? 'error' : ''} ${touched.email && !errors.email && formData.email ? 'success' : ''}`}
                                     placeholder={t('Inserisci la tua email')}
                                     value={formData.email}
                                     onChange={handleInputChange}
@@ -505,7 +505,7 @@ const Registrazione = () => {
                                     type={showPassword ? 'text' : 'password'}
                                     id="password"
                                     name="password"
-                                    className={`form-control \${errors.password ? 'error' : ''} \${touched.password && !errors.password && formData.password ? 'success' : ''}`}
+                                    className={`form-control ${errors.password ? 'error' : ''} ${touched.password && !errors.password && formData.password ? 'success' : ''}`}
                                     placeholder={t('Crea una password sicura')}
                                     value={formData.password}
                                     onChange={handleInputChange}
@@ -549,7 +549,7 @@ const Registrazione = () => {
                                     type={showConfermaPassword ? 'text' : 'password'}
                                     id="confermaPassword"
                                     name="confermaPassword"
-                                    className={`form-control \${errors.confermaPassword ? 'error' : ''} \${touched.confermaPassword && !errors.confermaPassword && formData.confermaPassword ? 'success' : ''}`}
+                                    className={`form-control ${errors.confermaPassword ? 'error' : ''} ${touched.confermaPassword && !errors.confermaPassword && formData.confermaPassword ? 'success' : ''}`}
                                     placeholder={t('Ripeti la password')}
                                     value={formData.confermaPassword}
                                     onChange={handleInputChange}
@@ -602,7 +602,7 @@ const Registrazione = () => {
 
 
                         {message && (
-                            <div className={`message \${isSuccessMessage ? 'success' : 'error'}`}>
+                            <div className={`message ${isSuccessMessage ? 'success' : 'error'}`}>
                                 <svg viewBox="0 0 24 24" fill="currentColor">
                                     {isSuccessMessage ? (
                                         <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
