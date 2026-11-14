@@ -409,18 +409,19 @@
   width: 1.25rem;
   height: 1.25rem;
   flex-shrink: 0;
+  fill: currentColor;
 }
 
 .message.success {
-  background-color: rgba(16, 185, 129, 0.1);
-  color: var(--success-color);
-  border: 1px solid rgba(16, 185, 129, 0.2);
+  background-color: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
 }
 
 .message.error {
-  background-color: rgba(239, 68, 68, 0.1);
-  color: var(--error-color);
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  background-color: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
 }
 
 /* Footer */
@@ -496,6 +497,8 @@
     --gray-700: #e5e7eb;
     --gray-800: #f3f4f6;
     --gray-900: #ffffff;
+    --error-color: #ef4444;
+    --success-color: #10b981;
   }
 
   .registrazione-page {
@@ -505,6 +508,18 @@
   .registrazione-card {
     background: rgba(31, 41, 55, 0.9);
     border: 1px solid rgba(75, 85, 99, 0.3);
+  }
+
+  .message.error {
+    background-color: rgba(239, 68, 68, 0.2) !important;
+    color: #fca5a5 !important;
+    border: 1px solid rgba(239, 68, 68, 0.4) !important;
+  }
+
+  .message.success {
+    background-color: rgba(16, 185, 129, 0.2) !important;
+    color: #6ee7b7 !important;
+    border: 1px solid rgba(16, 185, 129, 0.4) !important;
   }
 }
 
