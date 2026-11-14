@@ -35,7 +35,9 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS}
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: development
     container_name: albert_frontend
     ports:
       - "3001:3000"
