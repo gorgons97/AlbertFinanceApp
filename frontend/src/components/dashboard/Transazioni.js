@@ -17,9 +17,15 @@ const Transazioni = () => {
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
 
+    const getOraAttuale = () => {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    };
+
     const [formTipo, setFormTipo] = useState('spesa');
     const [formPortafoglio, setFormPortafoglio] = useState('');
     const [formData, setFormData] = useState(() => new Date().toISOString().split('T')[0]);
+    const [formOra, setFormOra] = useState(getOraAttuale);
     const [formCategoria, setFormCategoria] = useState('');
     const [formImporto, setFormImporto] = useState('');
     const [formDescrizione, setFormDescrizione] = useState('');
@@ -35,6 +41,8 @@ const Transazioni = () => {
     const [editCatId, setEditCatId] = useState('');
     const [editImporto, setEditImporto] = useState('');
     const [editDesc, setEditDesc] = useState('');
+    const [editData, setEditData] = useState('');
+    const [editOra, setEditOra] = useState('');
 
     const [deleteTarget, setDeleteTarget] = useState(null);
 
@@ -123,14 +131,20 @@ const Transazioni = () => {
                 importo: parseFloat(formImporto), 
                 descrizione: formDescrizione.trim(), 
                 data_transazione: formData, 
+                ora_transazione: formOra || undefined,
             });
             setTransazioni(prev => {
                 const nuovaLista = [res.data, ...prev];
-                return nuovaLista.sort((a, b) => new Date(b.data_transazione) - new Date(a.data_transazione));
+                return nuovaLista.sort((a, b) => {
+                    const diff = new Date(b.data_transazione) - new Date(a.data_transazione);
+                    if (diff !== 0) return diff;
+                    return (b.ora_transazione || '').localeCompare(a.ora_transazione || '');
+                });
             });
             setFormImporto(''); 
             setFormDescrizione('');
             setFormData(new Date().toISOString().split('T')[0]); 
+            setFormOra(getOraAttuale());
             setSuccess(t('Transazione aggiunta!'));
             setTimeout(() => setSuccess(''), 2500);
         } catch (err) { setError(trd(err.response?.data?.detail) || t("Errore")); }
@@ -151,9 +165,11 @@ const Transazioni = () => {
                 importo: parseFloat(formImporto),
                 descrizione: formDescrizione.trim(),
                 data_transazione: formData,  
+                ora_transazione: formOra || undefined,
             });
             setFormImporto(''); setFormDescrizione('');
             setFormData(new Date().toISOString().split('T')[0]); 
+            setFormOra(getOraAttuale());
             setSuccess(t('Trasferimento creato!'));
             setTimeout(() => setSuccess(''), 2500);
             caricaTransazioni();
@@ -165,9 +181,15 @@ const Transazioni = () => {
         setEditTipo(tr.tipo); setEditPfId(String(tr.id_portafoglio));
         setEditCatId(String(tr.id_categoria)); setEditImporto(tr.importo.toString());
         setEditDesc(tr.descrizione || '');
+        setEditData(tr.data_transazione || '');
+        setEditOra(tr.ora_transazione ? tr.ora_transazione.slice(0, 5) : '');
     };
 
-    const annullaModifica = () => setEditingId(null);
+    const annullaModifica = () => {
+        setEditingId(null);
+        setEditData('');
+        setEditOra('');
+    };
 
     const salvaModifica = async (id) => {
         if (!editPfId || !editCatId || !editImporto) return;
@@ -176,12 +198,20 @@ const Transazioni = () => {
             const res = await api.put(`/api/transazioni/${id}`, {
                 id_portafoglio: parseInt(editPfId), id_categoria: parseInt(editCatId),
                 tipo: editTipo, importo: parseFloat(editImporto), descrizione: editDesc.trim(),
+                data_transazione: editData || null,
+                ora_transazione: editOra || null,
             });
             setTransazioni(prev => {
                 const aggiornate = prev.map(t => t.id_transazione === id ? res.data : t);
-                return aggiornate.sort((a, b) => new Date(b.data_transazione) - new Date(a.data_transazione));
+                return aggiornate.sort((a, b) => {
+                    const diff = new Date(b.data_transazione) - new Date(a.data_transazione);
+                    if (diff !== 0) return diff;
+                    return (b.ora_transazione || '').localeCompare(a.ora_transazione || '');
                 });
+            });
             setEditingId(null);
+            setEditData('');
+            setEditOra('');
             setSuccess(t('Transazione aggiornata!'));
             setTimeout(() => setSuccess(''), 2500);
         } catch (err) { setError(trd(err.response?.data?.detail) || t('Errore modifica')); }
@@ -233,6 +263,8 @@ const Transazioni = () => {
                         <div className="transazioni-form-row">
                             <input type="date" className="transazioni-input transazioni-input-data"
                                    value={formData} onChange={e => setFormData(e.target.value)} />
+                            <input type="time" className="transazioni-input transazioni-input-data"
+                                   value={formOra} onChange={e => setFormOra(e.target.value)} />
                             <input type="text" className="transazioni-input transazioni-input-descrizione" placeholder={t("Descrizione")}
                                 value={formDescrizione} onChange={e => setFormDescrizione(e.target.value)} maxLength={200} />
                             <button type="submit" className="transazioni-add-btn" title={t("Crea trasferimento")}>
@@ -251,6 +283,8 @@ const Transazioni = () => {
                                 value={formImporto} onChange={e => setFormImporto(e.target.value)} step="0.01" min="0.01" required />
                             <input type="date" className="transazioni-input transazioni-input-data"
                                    value={formData} onChange={e => setFormData(e.target.value)} />
+                            <input type="time" className="transazioni-input transazioni-input-data"
+                                   value={formOra} onChange={e => setFormOra(e.target.value)} />
                         </div>
                         <div className="transazioni-form-row">
                             <select className="transazioni-input transazioni-input-categoria" value={formCategoria}
@@ -356,6 +390,8 @@ const Transazioni = () => {
                                         ))}
                                     </select>
                                     <input type="number" value={editImporto} onChange={e => setEditImporto(e.target.value)} step="0.01" min="0.01" />
+                                    <input type="date" value={editData} onChange={e => setEditData(e.target.value)} />
+                                    <input type="time" value={editOra} onChange={e => setEditOra(e.target.value)} />
                                     <input type="text" value={editDesc} onChange={e => setEditDesc(e.target.value)} placeholder={t("Descrizione")} maxLength={200} />
                                     <div className="transazioni-edit-actions">
                                         <button className="portafogli-edit-save" onClick={() => salvaModifica(tr.id_transazione)} title={t("Salva")}>
@@ -371,7 +407,7 @@ const Transazioni = () => {
                                     <span className="tr-icon">{TIPI_ICONE[tr.tipo] || '💳'}</span>
                                     <div className="tr-info">
                                         <span className="tr-desc">{tr.descrizione || t(TIPO_LABEL[tr.tipo])}</span>
-                                        <span className="tr-meta">{tr.nome_portafoglio} · {tr.nome_categoria} · {tr.data_transazione}</span>
+                                        <span className="tr-meta">{tr.nome_portafoglio} · {tr.nome_categoria} · {tr.data_transazione}{tr.ora_transazione ? ` · ${tr.ora_transazione.slice(0, 5)}` : ''}</span>
                                     </div>
                                     <span className={`tr-importo ${Number(tr.direzione)===2?'tr-importo-positivo':'tr-importo-negativo'}`}>
                                         {Number(tr.direzione)===2?'+':'-'}{parseFloat(tr.importo).toFixed(2)} €

@@ -136,6 +136,8 @@
   background: #fff; color: #111827; outline: none; min-width: 80px;
 }
 .transazioni-edit-row input[type="number"] { width: 80px; min-width: 70px; }
+.transazioni-edit-row input[type="date"] { min-width: 120px; }
+.transazioni-edit-row input[type="time"] { min-width: 85px; }
 .transazioni-edit-row input[type="text"] { flex: 1; min-width: 90px; }
 .transazioni-edit-actions { display: flex; gap: 0.3rem; flex-shrink: 0; }
 
