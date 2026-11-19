@@ -33,7 +33,9 @@ services:
   backend:
     build: ./backend_python
     container_name: albert_backend
-    # nessuna porta pubblica: raggiungibile solo via rete docker
+    # Porta admin accessibile solo internamente (non proxata da nginx)
+    ports:
+      - "${ADMIN_PORT:-8002}:${ADMIN_PORT:-8002}"
     depends_on:
       db:
         condition: service_healthy
