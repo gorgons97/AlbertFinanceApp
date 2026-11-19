@@ -3,13 +3,22 @@ import { trd, getLocale } from '../../i18n';
 import { useTranslation } from 'react-i18next';
 import api from '../../api';
 import ConfirmModal from './ConfirmModal';
+import TransazioniPeriodiche from './TransazioniPeriodiche';
 import './Transazioni.css';
 
 const TIPI_ICONE = { spesa: '💸', guadagno: '💰', trasferimento: '🔄' };
 const TIPO_LABEL = { spesa: 'Spesa', guadagno: 'Guadagno', trasferimento: 'Trasferimento' };
 
-const Transazioni = () => {
+const Transazioni = ({ initialTab = 'tutte' }) => {
     const { t } = useTranslation();
+    const [activeTab, setActiveTab] = useState(initialTab);
+
+    useEffect(() => {
+        if (initialTab) {
+            setActiveTab(initialTab);
+        }
+    }, [initialTab]);
+
     const [transazioni, setTransazioni] = useState([]);
     const [portafogli, setPortafogli] = useState([]);
     const [categorie, setCategorie] = useState([]);
@@ -244,7 +253,28 @@ const Transazioni = () => {
         <div className="transazioni-page">
             <h2>{t("Transazioni")}</h2>
 
-            <form onSubmit={formTipo === 'trasferimento' ? inviaTrasferimento : aggiungi} className="transazioni-form">
+            <div className="transazioni-nav-tabs">
+                <button
+                    type="button"
+                    className={`transazioni-nav-tab ${activeTab === 'tutte' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('tutte')}
+                >
+                    <span>💳</span> {t('Tutte le Transazioni')}
+                </button>
+                <button
+                    type="button"
+                    className={`transazioni-nav-tab ${activeTab === 'periodiche' ? 'active' : ''}`}
+                    onClick={() => setActiveTab('periodiche')}
+                >
+                    <span>🔄</span> {t('Transazioni Periodiche')}
+                </button>
+            </div>
+
+            {activeTab === 'periodiche' ? (
+                <TransazioniPeriodiche />
+            ) : (
+                <>
+                    <form onSubmit={formTipo === 'trasferimento' ? inviaTrasferimento : aggiungi} className="transazioni-form">
                 <div className="transazioni-tabs">
                     {['spesa', 'guadagno', 'trasferimento'].map(tipo => (
                         <button key={tipo} type="button"
@@ -476,6 +506,8 @@ const Transazioni = () => {
             <ConfirmModal isOpen={!!deleteTarget} title={t("Elimina transazione")}
                 message={t("Sei sicuro di voler eliminare questa transazione?")}
                 onConfirm={eseguiElimina} onCancel={() => setDeleteTarget(null)} />
+                </>
+            )}
         </div>
     );
 };
