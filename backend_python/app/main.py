@@ -11,6 +11,7 @@ from .routes import (
 from .database import SessionLocal
 from .services.transazioni_periodiche_service import processa_transazioni_periodiche_del_giorno
 
+logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 app = FastAPI()
