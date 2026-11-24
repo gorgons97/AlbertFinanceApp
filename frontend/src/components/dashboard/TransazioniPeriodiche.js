@@ -208,7 +208,7 @@ const TransazioniPeriodiche = () => {
             <div className="tp-header">
                 <div>
                     <h3 className="tp-title">🔄 {t('Transazioni Periodiche')}</h3>
-                    <p className="tp-meta">{t('Imposta pagamenti, entrate e trasferimenti ricorrenti automatici.')}</p>
+                    <p className="tp-header-desc">{t('Imposta pagamenti, entrate e trasferimenti ricorrenti automatici.')}</p>
                 </div>
                 <button className="tp-btn-new" onClick={apriCrea}>
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
@@ -236,7 +236,7 @@ const TransazioniPeriodiche = () => {
                                 <div className="tp-card-main-info">
                                     <div className="tp-icon">{TIPI_ICONE[tp.tipo] || '💳'}</div>
                                     <div className="tp-details">
-                                        <div className="tp-desc">{tp.descrizione || t(tp.tipo.toUpperCase())}</div>
+                                        <div className="tp-desc">{tp.descrizione || t(tp.tipo.charAt(0).toUpperCase() + tp.tipo.slice(1))}</div>
                                         <div className="tp-meta">
                                             {tp.tipo === 'trasferimento' ? (
                                                 <span>{t('Da')}: <strong>{tp.nome_portafoglio}</strong> → {t('A')}: <strong>{tp.nome_portafoglio_destinazione}</strong></span>
@@ -261,7 +261,7 @@ const TransazioniPeriodiche = () => {
                                 <div>
                                     <strong>{t('Frequenza')}:</strong> {formattaFrequenza(tp)}
                                     {tp.data_ultima_esecuzione && (
-                                        <span style={{ marginLeft: '1rem', color: '#64748b' }}>
+                                        <span className="tp-schedule-last">
                                             • {t('Ultima esecuzione')}: {tp.data_ultima_esecuzione}
                                         </span>
                                     )}
@@ -434,13 +434,13 @@ const TransazioniPeriodiche = () => {
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem' }}>
                                 <input type="checkbox" id="tp-attivo-check" checked={formAttivo}
                                     onChange={e => setFormAttivo(e.target.checked)} />
-                                <label htmlFor="tp-attivo-check" style={{ fontSize: '0.9rem', cursor: 'pointer' }}>
+                                <label htmlFor="tp-attivo-check" className="tp-checkbox-label">
                                     {t('Attiva subito questa regola di ricorrenza')}
                                 </label>
                             </div>
 
                             <div className="tp-form-actions">
-                                <button type="button" className="tp-action-btn" onClick={() => setModalOpen(false)}>
+                                <button type="button" className="tp-btn-cancel" onClick={() => setModalOpen(false)}>
                                     {t('Annulla')}
                                 </button>
                                 <button type="submit" className="tp-btn-new">

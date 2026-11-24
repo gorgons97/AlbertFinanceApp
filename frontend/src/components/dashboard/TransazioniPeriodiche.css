@@ -16,9 +16,15 @@
 
 .tp-title {
   font-size: 1.2rem;
-  font-weight: 600;
-  color: var(--gray-800, #1f2937);
+  font-weight: 700;
+  color: var(--gray-900, #111827);
   margin: 0;
+}
+
+.tp-header-desc {
+  font-size: 0.875rem;
+  color: var(--gray-500, #6b7280);
+  margin: 0.25rem 0 0 0;
 }
 
 .tp-btn-new {
@@ -63,7 +69,7 @@
   font-weight: 600;
   border: none;
   background: transparent;
-  color: var(--gray-500, #6b7280);
+  color: #64748b;
   cursor: pointer;
   border-radius: var(--radius-md, 0.5rem) var(--radius-md, 0.5rem) 0 0;
   position: relative;
@@ -72,13 +78,29 @@
 
 .transazioni-nav-tab:hover {
   color: var(--primary-color, #4f46e5);
-  background: rgba(79, 70, 229, 0.05);
+  background: rgba(79, 70, 229, 0.08);
 }
 
 .transazioni-nav-tab.active {
-  color: var(--primary-color, #4f46e5);
+  color: #4338ca;
   background: #eef2ff;
   border-bottom: 3px solid var(--primary-color, #4f46e5);
+  font-weight: 700;
+}
+
+@media (prefers-color-scheme: dark) {
+  .transazioni-nav-tab {
+    color: #94a3b8;
+  }
+  .transazioni-nav-tab:hover {
+    color: #c7d2fe;
+    background: rgba(99, 102, 241, 0.15);
+  }
+  .transazioni-nav-tab.active {
+    background: #4f46e5;
+    color: #ffffff;
+    border-bottom: 3px solid #818cf8;
+  }
 }
 
 /* Cards Transazioni Periodiche */
@@ -90,9 +112,9 @@
 
 .tp-card {
   background: #ffffff;
-  border: 1px solid var(--gray-200, #e5e7eb);
+  border: 1px solid #e5e7eb;
   border-radius: var(--radius-lg, 0.75rem);
-  padding: 1rem 1.25rem;
+  padding: 1.1rem 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -106,7 +128,7 @@
 }
 
 .tp-card.inattivo {
-  opacity: 0.65;
+  opacity: 0.7;
   background: #f9fafb;
 }
 
@@ -120,7 +142,7 @@
 .tp-card-main-info {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.85rem;
   flex: 1;
 }
 
@@ -131,7 +153,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f3f4f6;
+  background: #f1f5f9;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -139,18 +161,23 @@
 .tp-details {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.25rem;
 }
 
 .tp-desc {
-  font-weight: 600;
-  font-size: 1rem;
-  color: var(--gray-900, #111827);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #111827;
 }
 
-.tp-meta {
-  font-size: 0.85rem;
-  color: var(--gray-500, #6b7280);
+.tp-card .tp-meta {
+  font-size: 0.875rem;
+  color: #4b5563;
+  font-weight: 500;
+}
+
+.tp-card .tp-meta strong {
+  color: #111827;
 }
 
 .tp-amount-box {
@@ -164,22 +191,22 @@
 }
 
 .tp-amount.spesa {
-  color: #ef4444;
+  color: #dc2626;
 }
 
 .tp-amount.guadagno {
-  color: #10b981;
+  color: #16a34a;
 }
 
 .tp-amount.trasferimento {
-  color: #3b82f6;
+  color: #2563eb;
 }
 
 .tp-badge-tag {
   display: inline-block;
-  padding: 0.15rem 0.5rem;
+  padding: 0.2rem 0.55rem;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
   border-radius: 9999px;
   margin-top: 0.25rem;
 }
@@ -200,15 +227,26 @@
   align-items: center;
   gap: 0.5rem;
   background: #f8fafc;
-  padding: 0.5rem 0.75rem;
+  padding: 0.6rem 0.85rem;
   border-radius: 0.375rem;
-  font-size: 0.85rem;
-  color: #334155;
+  font-size: 0.875rem;
+  color: #1e293b;
+  border: 1px solid #e2e8f0;
   border-left: 3px solid var(--primary-color, #4f46e5);
 }
 
 .tp-schedule-icon {
-  font-size: 1rem;
+  font-size: 1.1rem;
+}
+
+.tp-schedule-info strong {
+  color: #0f172a;
+}
+
+.tp-schedule-info .tp-schedule-last {
+  margin-left: 1rem;
+  color: #475569;
+  font-weight: 500;
 }
 
 .tp-actions {
@@ -216,29 +254,31 @@
   align-items: center;
   justify-content: flex-end;
   gap: 0.5rem;
-  border-top: 1px solid var(--gray-100, #f3f4f6);
-  padding-top: 0.5rem;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 0.6rem;
   flex-wrap: wrap;
 }
 
 .tp-action-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.4rem 0.65rem;
-  border: 1px solid var(--gray-300, #d1d5db);
+  gap: 0.35rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #cbd5e1;
   background: #ffffff;
-  color: var(--gray-700, #374151);
-  border-radius: 0.375rem;
-  font-size: 0.8rem;
-  font-weight: 500;
+  color: #334155;
+  border-radius: var(--radius-md, 0.5rem);
+  font-size: 0.825rem;
+  font-weight: 600;
   cursor: pointer;
   transition: all 150ms ease;
+  font-family: inherit;
 }
 
 .tp-action-btn:hover {
-  background: #f3f4f6;
-  border-color: var(--gray-400, #9ca3af);
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
 }
 
 .tp-action-btn.btn-run {
@@ -249,15 +289,20 @@
 
 .tp-action-btn.btn-run:hover {
   background: #d1fae5;
+  border-color: #6ee7b7;
+  color: #064e3b;
 }
 
 .tp-action-btn.btn-delete {
-  color: #b91c1c;
+  background: #ffffff;
+  border-color: #fecaca;
+  color: #dc2626;
 }
 
 .tp-action-btn.btn-delete:hover {
   background: #fef2f2;
-  border-color: #fca5a5;
+  border-color: #f87171;
+  color: #b91c1c;
 }
 
 /* Modale */
@@ -274,20 +319,21 @@
 
 .tp-modal {
   background: #ffffff;
+  color: #111827;
   border-radius: var(--radius-lg, 0.75rem);
   width: 100%;
   max-width: 550px;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
   padding: 1.5rem;
 }
 
 .tp-modal-title {
   font-size: 1.25rem;
   font-weight: 700;
-  margin: 0 0 1rem;
-  color: var(--gray-900, #111827);
+  margin: 0 0 1.25rem;
+  color: #111827;
 }
 
 .tp-form {
@@ -303,14 +349,43 @@
 }
 
 .tp-form-group label {
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--gray-700, #374151);
+  color: #1f2937;
 }
 
 .tp-form-hint {
-  font-size: 0.78rem;
-  color: var(--gray-500, #6b7280);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #4b5563;
+}
+
+.tp-checkbox-label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #1f2937;
+  cursor: pointer;
+}
+
+/* Tabs di tipologia nel modale */
+.tp-form .transazioni-tab {
+  background: #ffffff;
+  color: #334155;
+  border: 2px solid #e2e8f0;
+  font-weight: 600;
+}
+
+.tp-form .transazioni-tab:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.tp-form .transazioni-tab.active {
+  background: #eef2ff;
+  border-color: #4f46e5;
+  color: #4338ca;
+  font-weight: 700;
 }
 
 .tp-form-actions {
@@ -320,11 +395,33 @@
   margin-top: 0.5rem;
 }
 
+.tp-btn-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 1.15rem;
+  border: 1px solid #d1d5db;
+  background: #f3f4f6;
+  color: #374151;
+  border-radius: var(--radius-md, 0.5rem);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 150ms ease;
+  font-family: inherit;
+}
+
+.tp-btn-cancel:hover {
+  background: #e5e7eb;
+  border-color: #9ca3af;
+  color: #111827;
+}
+
 .tp-empty-state {
   text-align: center;
   padding: 3rem 1.5rem;
   background: #ffffff;
-  border: 2px dashed var(--gray-200, #e5e7eb);
+  border: 2px dashed #cbd5e1;
   border-radius: var(--radius-lg, 0.75rem);
 }
 
@@ -334,15 +431,15 @@
 }
 
 .tp-empty-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--gray-800, #1f2937);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #111827;
   margin-bottom: 0.5rem;
 }
 
 .tp-empty-desc {
   font-size: 0.9rem;
-  color: var(--gray-500, #6b7280);
+  color: #4b5563;
   max-width: 400px;
   margin: 0 auto 1.25rem;
 }
