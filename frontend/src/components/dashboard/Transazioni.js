@@ -19,6 +19,13 @@ const Transazioni = ({ initialTab = 'tutte' }) => {
         }
     }, [initialTab]);
 
+    useEffect(() => {
+        if (activeTab === 'tutte') {
+            caricaTransazioni();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activeTab]);
+
     const [transazioni, setTransazioni] = useState([]);
     const [portafogli, setPortafogli] = useState([]);
     const [categorie, setCategorie] = useState([]);
@@ -257,7 +264,10 @@ const Transazioni = ({ initialTab = 'tutte' }) => {
                 <button
                     type="button"
                     className={`transazioni-nav-tab ${activeTab === 'tutte' ? 'active' : ''}`}
-                    onClick={() => setActiveTab('tutte')}
+                    onClick={() => {
+                        setActiveTab('tutte');
+                        caricaTransazioni();
+                    }}
                 >
                     <span>💳</span> {t('Tutte le Transazioni')}
                 </button>
@@ -271,7 +281,16 @@ const Transazioni = ({ initialTab = 'tutte' }) => {
             </div>
 
             {activeTab === 'periodiche' ? (
-                <TransazioniPeriodiche />
+                <TransazioniPeriodiche
+                    onTransazioneCreata={() => {
+                        caricaTransazioni();
+                        api.get('/api/portafogli/').then(r => setPortafogli(r.data)).catch(() => {});
+                    }}
+                    onVaiATransazioni={() => {
+                        setActiveTab('tutte');
+                        caricaTransazioni();
+                    }}
+                />
             ) : (
                 <>
                     <form onSubmit={formTipo === 'trasferimento' ? inviaTrasferimento : aggiungi} className="transazioni-form">

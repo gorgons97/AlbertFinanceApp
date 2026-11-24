@@ -31,7 +31,7 @@ const MESI = [
     { id: 12, label: 'Dicembre' },
 ];
 
-const TransazioniPeriodiche = () => {
+const TransazioniPeriodiche = ({ onTransazioneCreata, onVaiATransazioni }) => {
     const { t } = useTranslation();
     const [periodiche, setPeriodiche] = useState([]);
     const [portafogli, setPortafogli] = useState([]);
@@ -159,7 +159,10 @@ const TransazioniPeriodiche = () => {
             const res = await api.post(`/api/transazioni-periodiche/${id}/esegui-ora`);
             setSuccess(res.data.message || t('Transazione eseguita con successo!'));
             caricaDati();
-            setTimeout(() => setSuccess(''), 3500);
+            if (onTransazioneCreata) {
+                onTransazioneCreata();
+            }
+            setTimeout(() => setSuccess(''), 6000);
         } catch (err) {
             setError(trd(err.response?.data?.detail) || t('Errore esecuzione immediata'));
         }
@@ -217,7 +220,20 @@ const TransazioniPeriodiche = () => {
             </div>
 
             {error && <div className="transazioni-message error">{error}</div>}
-            {success && <div className="transazioni-message success">{success}</div>}
+            {success && (
+                <div className="transazioni-message success tp-success-banner">
+                    <span>{success}</span>
+                    {onVaiATransazioni && (
+                        <button
+                            type="button"
+                            className="tp-btn-goto-transazioni"
+                            onClick={onVaiATransazioni}
+                        >
+                            {t('Vedi in Tutte le Transazioni')} →
+                        </button>
+                    )}
+                </div>
+            )}
 
             {periodiche.length === 0 ? (
                 <div className="tp-empty-state">
