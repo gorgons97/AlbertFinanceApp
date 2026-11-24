@@ -96,3 +96,28 @@ CREATE TABLE inviti_portafogli (
     FOREIGN KEY (id_invitante) REFERENCES utenti(id_utente) ON DELETE CASCADE,
     FOREIGN KEY (id_invitato) REFERENCES utenti(id_utente) ON DELETE SET NULL
 );
+
+-- Tabella Transazioni Periodiche (tipo_periodica: 1=ogni giorno 2=ogni tot giorni 3=settimanalmente 4=mensile 5=annuale)
+CREATE TABLE transazioni_periodiche (
+    id_transazione_periodica SERIAL PRIMARY KEY,
+    id_utente INT NOT NULL,
+    id_portafoglio INT NOT NULL,
+    id_categoria INT NOT NULL,
+    id_portafoglio_destinazione INT,
+    tipo SMALLINT NOT NULL DEFAULT 1,
+    direzione SMALLINT NOT NULL DEFAULT 1,
+    importo NUMERIC(10, 2) NOT NULL,
+    descrizione TEXT,
+    tipo_periodica SMALLINT NOT NULL DEFAULT 1,
+    val_1 SMALLINT,
+    val_2 SMALLINT,
+    attivo BOOLEAN NOT NULL DEFAULT TRUE,
+    data_ultima_esecuzione DATE,
+    data_creazione TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (id_utente) REFERENCES utenti(id_utente) ON DELETE CASCADE,
+    FOREIGN KEY (id_portafoglio) REFERENCES portafogli(id_portafoglio) ON DELETE CASCADE,
+    FOREIGN KEY (id_categoria) REFERENCES categorie(id_categoria) ON DELETE RESTRICT,
+    FOREIGN KEY (id_portafoglio_destinazione) REFERENCES portafogli(id_portafoglio) ON DELETE CASCADE
+);
+CREATE INDEX ix_transazioni_periodiche_id_utente ON transazioni_periodiche(id_utente);
+CREATE INDEX ix_transazioni_periodiche_id_portafoglio ON transazioni_periodiche(id_portafoglio);

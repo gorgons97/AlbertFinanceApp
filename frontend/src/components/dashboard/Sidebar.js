@@ -55,18 +55,44 @@ const Sidebar = ({ collapsed, onToggle, onMenuClick, onLogout, mobileOpen, onMob
 
                 <nav className="sidebar-nav">
                     <ul className="sidebar-menu">
-                        {menuItems.map(item => (
-                            <li key={item.id}>
-                                <button
-                                    className={`sidebar-item ${item.id === activePage ? 'active' : ''}`}
-                                    onClick={() => handleClick(item.id, item.label)}
-                                    title={collapsed && !mobileOpen ? t(item.label) : ''}
-                                >
-                                    <span className="sidebar-icon">{item.icon}</span>
-                                    {!(collapsed && !mobileOpen) && <span className="sidebar-label">{t(item.label)}</span>}
-                                </button>
-                            </li>
-                        ))}
+                        {menuItems.map(item => {
+                            const isTrans = item.id === 'transazioni';
+                            const isActive = item.id === activePage || (isTrans && activePage === 'transazioni-periodiche');
+                            return (
+                                <li key={item.id}>
+                                    <button
+                                        className={`sidebar-item ${isActive ? 'active' : ''}`}
+                                        onClick={() => handleClick(item.id, item.label)}
+                                        title={collapsed && !mobileOpen ? t(item.label) : ''}
+                                    >
+                                        <span className="sidebar-icon">{item.icon}</span>
+                                        {!(collapsed && !mobileOpen) && <span className="sidebar-label">{t(item.label)}</span>}
+                                    </button>
+                                    {isTrans && !(collapsed && !mobileOpen) && (activePage === 'transazioni' || activePage === 'transazioni-periodiche') && (
+                                        <ul className="sidebar-submenu">
+                                            <li>
+                                                <button
+                                                    className={`sidebar-subitem ${activePage === 'transazioni' ? 'active' : ''}`}
+                                                    onClick={() => handleClick('transazioni', 'Tutte le transazioni')}
+                                                >
+                                                    <span className="sidebar-subitem-bullet">•</span>
+                                                    <span>{t('Tutte le transazioni')}</span>
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button
+                                                    className={`sidebar-subitem ${activePage === 'transazioni-periodiche' ? 'active' : ''}`}
+                                                    onClick={() => handleClick('transazioni-periodiche', 'Transazioni periodiche')}
+                                                >
+                                                    <span className="sidebar-subitem-bullet">•</span>
+                                                    <span>{t('Transazioni periodiche')}</span>
+                                                </button>
+                                            </li>
+                                        </ul>
+                                    )}
+                                </li>
+                            );
+                        })}
                     </ul>
 
                     <ul className="sidebar-menu sidebar-bottom">
