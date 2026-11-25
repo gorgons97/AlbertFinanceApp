@@ -26,6 +26,7 @@ services:
       - "${ADMIN_PORT:-8002}:${ADMIN_PORT:-8002}"
     volumes:
       - ./backend_python:/app
+      - ./backups:/backups
     depends_on:
       db:
         condition: service_healthy

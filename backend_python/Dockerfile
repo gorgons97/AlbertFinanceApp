@@ -1,8 +1,8 @@
 # Dockerfile nel tuo progetto backend_python
 FROM python:3.9-slim
 
-# Installa netcat, un'utilità essenziale per lo script di attesa
-RUN apt-get update && apt-get install -y netcat-openbsd
+# Installa netcat e postgresql-client (pg_dump, pg_restore, psql per il pannello admin)
+RUN apt-get update && apt-get install -y netcat-openbsd postgresql-client && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 

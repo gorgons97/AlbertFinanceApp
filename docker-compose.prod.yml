@@ -40,6 +40,8 @@ services:
       db:
         condition: service_healthy
     restart: unless-stopped
+    volumes:
+      - ./backups:/backups
     environment:
       DATABASE_URL: postgresql://albert:${POSTGRES_PASSWORD}@db:5432/albert_app
       SECRET_KEY: ${SECRET_KEY}
