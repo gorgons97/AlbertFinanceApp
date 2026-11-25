@@ -159,7 +159,6 @@ BEGIN
         );
         CREATE INDEX IF NOT EXISTS ix_buoni_sconto_codice ON buoni_sconto(codice);
     END IF;
-    END IF;
 END $$;
 """
 
