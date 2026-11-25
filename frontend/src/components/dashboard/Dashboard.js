@@ -34,6 +34,7 @@ const Dashboard = () => {
     const [activePage, setActivePage] = useState('dashboard');
     const [nonLette, setNonLette] = useState(0);
     const [authReady, setAuthReady] = useState(false);
+    const [currentUser, setCurrentUser] = useState(null);
 
     useEffect(() => {
         let isMounted = true;
@@ -74,11 +75,14 @@ const Dashboard = () => {
                 // Se c'è una sessione Supabase attiva, ESSA HA SEMPRE LA PRECEDENZA!
                 if (activeToken) {
                     localStorage.setItem('access_token', activeToken);
-                    await api.get('/api/auth/me');
+                    const resMe = await api.get('/api/auth/me');
+                    if (isMounted) {
+                        setCurrentUser(resMe.data);
+                        setAuthReady(true);
+                    }
                     if (window.location.hash) {
                         window.history.replaceState(null, '', window.location.pathname);
                     }
-                    if (isMounted) setAuthReady(true);
                     return;
                 }
 
@@ -86,8 +90,11 @@ const Dashboard = () => {
                 const token = localStorage.getItem('access_token');
                 if (token) {
                     try {
-                        await api.get('/api/auth/me');
-                        if (isMounted) setAuthReady(true);
+                        const resMe = await api.get('/api/auth/me');
+                        if (isMounted) {
+                            setCurrentUser(resMe.data);
+                            setAuthReady(true);
+                        }
                         return;
                     } catch {
                         localStorage.removeItem('access_token');
@@ -153,7 +160,7 @@ const Dashboard = () => {
             case 'transazioni':            return <Transazioni initialTab="tutte" />;
             case 'transazioni-periodiche': return <Transazioni initialTab="periodiche" />;
             case 'report':                 return <Report />;
-            case 'impostazioni':           return <Impostazioni onLogout={handleLogout} />;
+            case 'impostazioni':           return <Impostazioni onLogout={handleLogout} currentUser={currentUser} />;
             case 'notifiche':              return <Notifiche onCambio={setNonLette} />;
             case 'dashboard':
             default:                       return <DashboardHome />;
@@ -176,7 +183,7 @@ const Dashboard = () => {
             <Sidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar}
                 onMenuClick={handleMenuClick} onLogout={handleLogout}
                 mobileOpen={mobileOpen} onMobileClose={() => setMobileOpen(false)}
-                activePage={activePage} />
+                activePage={activePage} currentUser={currentUser} />
             <main className={`dashboard-main ${sidebarCollapsed && !mobileOpen ? 'expanded' : ''}`}>
                 <header className="dashboard-header">
                     <div className="header-left">
@@ -188,6 +195,7 @@ const Dashboard = () => {
                             </button>
                         )}
                         <h2>{t(PAGE_TITLES[activePage] || 'Dashboard')}</h2>
+                        {currentUser?.is_vip && <span className="header-vip-badge" title={t('Utente VIP')}>⭐ VIP</span>}
                     </div>
                     <span className="dashboard-month">
                         {new Date().toLocaleString(getLocale(), { month: 'long', year: 'numeric' }).replace(/^\w/, c => c.toUpperCase())}

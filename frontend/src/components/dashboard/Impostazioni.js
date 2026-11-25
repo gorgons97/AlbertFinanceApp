@@ -102,9 +102,10 @@ const FiltriTransazioni = ({
     );
 };
 
-const Impostazioni = ({ onLogout }) => {
+const Impostazioni = ({ onLogout, currentUser }) => {
     const { t, i18n } = useTranslation();
     const fileRef = useRef(null);
+    const [userProfile, setUserProfile] = useState(currentUser || null);
     const [importing, setImporting] = useState(false);
     const [result, setResult] = useState(null);
     const [error, setError] = useState('');
@@ -157,7 +158,10 @@ const Impostazioni = ({ onLogout }) => {
     useEffect(() => {
         api.get('/api/categorie/').then(r => setCategorie(r.data)).catch(() => {});
         api.get('/api/portafogli/').then(r => setPortafogli(r.data)).catch(() => {});
-    }, []);
+        if (!userProfile) {
+            api.get('/api/auth/me').then(r => setUserProfile(r.data)).catch(() => {});
+        }
+    }, [userProfile]);
 
     const handleImport = async (e) => {
         const file = e.target.files?.[0];
@@ -358,6 +362,25 @@ const Impostazioni = ({ onLogout }) => {
         return (
             <div className="impostazioni-page">
                 <h2>{t("Impostazioni")}</h2>
+
+                {userProfile && (
+                    <div className="impostazioni-profile-card">
+                        <div className="profile-card-left">
+                            <div className="profile-avatar">👤</div>
+                            <div className="profile-details">
+                                <div className="profile-name">
+                                    {userProfile.nome} {userProfile.cognome}
+                                    {userProfile.is_vip ? (
+                                        <span className="vip-badge-pill" title={t('Utente VIP')}>⭐ VIP</span>
+                                    ) : (
+                                        <span className="free-badge-pill" title={t('Account Standard')}>{t('Base')}</span>
+                                    )}
+                                </div>
+                                <div className="profile-email">{userProfile.email}</div>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 <div className="acc-container">
                     {SEZIONI.map(s => (

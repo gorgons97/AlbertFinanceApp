@@ -17,6 +17,21 @@
   margin-bottom: 2rem; flex-wrap: wrap; gap: 0.75rem;
 }
 .header-left { display: flex; align-items: center; gap: 0.75rem; }
+.header-vip-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  box-shadow: 0 1px 3px rgba(245, 158, 11, 0.3);
+  letter-spacing: 0.04em;
+  margin-left: 0.35rem;
+  vertical-align: middle;
+}
 .dashboard-header h2 { font-size: 1.75rem; font-weight: 700; color: var(--gray-900, #111827); margin: 0; }
 .dashboard-month { font-size: 1rem; color: var(--gray-500, #6b7280); font-weight: 500; }
 

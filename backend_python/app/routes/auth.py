@@ -43,6 +43,18 @@ class Token(BaseModel):
     token_type: str
 
 
+class UtenteOut(BaseModel):
+    id_utente: int
+    supabase_uid: Optional[str] = None
+    nome: str
+    cognome: str
+    email: str
+    is_vip: bool = False
+
+    class Config:
+        orm_mode = True
+
+
 class LoginRequest(BaseModel):
     email: str
     password: str
@@ -145,7 +157,7 @@ def get_current_user(
 
 
 # Endpoint informativo sul profilo utente autenticato
-@router.get("/me")
+@router.get("/me", response_model=UtenteOut)
 def get_me(user: Utente = Depends(get_current_user)):
     return {
         "id_utente": user.id_utente,
@@ -153,6 +165,7 @@ def get_me(user: Utente = Depends(get_current_user)):
         "nome": user.nome,
         "cognome": user.cognome,
         "email": user.email,
+        "is_vip": bool(user.is_vip),
     }
 
 

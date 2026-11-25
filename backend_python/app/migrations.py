@@ -123,7 +123,7 @@ BEGIN
         CREATE INDEX IF NOT EXISTS ix_transazioni_periodiche_id_portafoglio ON transazioni_periodiche(id_portafoglio);
     END IF;
 
-    -- 6. Colonna is_vip su utenti (Issue #20)
+    -- 6. Colonna is_vip su utenti (Issue #20 e #79)
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_name = 'utenti' AND column_name = 'is_vip'
@@ -164,8 +164,9 @@ END $$;
 
 
 def esegui_migrazione():
-    print("[MIGRATION] Verifica e aggiornamento schema categorie (Issue #30 & #55)...")
+    print("[MIGRATION] Verifica e aggiornamento schema categorie e utenti (Issue #30, #55, #79)...")
     with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE utenti ADD COLUMN IF NOT EXISTS is_vip BOOLEAN DEFAULT FALSE;"))
         conn.execute(text(MIGRATION_SQL))
 
     # Popola le categorie di base per eventuali utenti che non hanno ancora alcuna categoria
