@@ -16,6 +16,7 @@ import './Dashboard.css';
 const PAGE_TITLES = {
     dashboard: 'Dashboard', 
     transazioni: 'Transazioni',
+    'transazioni-periodiche': 'Transazioni Periodiche',
     portafogli: 'Portafogli', 
     categorie: 'Categorie', 
     report: 'Report',
@@ -147,14 +148,15 @@ const Dashboard = () => {
 
     const renderPage = () => {
         switch (activePage) {
-            case 'categorie':     return <Categorie />;
-            case 'portafogli':    return <Portafogli />;
-            case 'transazioni':   return <Transazioni />;
-            case 'report':        return <Report />;
-            case 'impostazioni':  return <Impostazioni onLogout={handleLogout} />;
-            case 'notifiche':     return <Notifiche onCambio={setNonLette} />;
+            case 'categorie':              return <Categorie />;
+            case 'portafogli':             return <Portafogli />;
+            case 'transazioni':            return <Transazioni initialTab="tutte" />;
+            case 'transazioni-periodiche': return <Transazioni initialTab="periodiche" />;
+            case 'report':                 return <Report />;
+            case 'impostazioni':           return <Impostazioni onLogout={handleLogout} />;
+            case 'notifiche':              return <Notifiche onCambio={setNonLette} />;
             case 'dashboard':
-            default:              return <DashboardHome />;
+            default:                       return <DashboardHome />;
         }
     };
 

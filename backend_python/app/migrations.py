@@ -97,7 +97,33 @@ BEGIN
         ADD CONSTRAINT categorie_utente_nome_tipo_key UNIQUE (id_utente, nome, tipo);
     END IF;
 
-    -- 5. Colonna is_vip su utenti (Issue #20)
+    -- 5. Tabella transazioni_periodiche (Issue #68) se non esiste
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_name = 'transazioni_periodiche'
+    ) THEN
+        CREATE TABLE transazioni_periodiche (
+            id_transazione_periodica SERIAL PRIMARY KEY,
+            id_utente INT NOT NULL REFERENCES utenti(id_utente) ON DELETE CASCADE,
+            id_portafoglio INT NOT NULL REFERENCES portafogli(id_portafoglio) ON DELETE CASCADE,
+            id_categoria INT NOT NULL REFERENCES categorie(id_categoria) ON DELETE RESTRICT,
+            id_portafoglio_destinazione INT REFERENCES portafogli(id_portafoglio) ON DELETE CASCADE,
+            tipo SMALLINT NOT NULL DEFAULT 1,
+            direzione SMALLINT NOT NULL DEFAULT 1,
+            importo NUMERIC(10, 2) NOT NULL,
+            descrizione TEXT,
+            tipo_periodica SMALLINT NOT NULL DEFAULT 1,
+            val_1 SMALLINT,
+            val_2 SMALLINT,
+            attivo BOOLEAN NOT NULL DEFAULT TRUE,
+            data_ultima_esecuzione DATE,
+            data_creazione TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS ix_transazioni_periodiche_id_utente ON transazioni_periodiche(id_utente);
+        CREATE INDEX IF NOT EXISTS ix_transazioni_periodiche_id_portafoglio ON transazioni_periodiche(id_portafoglio);
+    END IF;
+
+    -- 6. Colonna is_vip su utenti (Issue #20)
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_name = 'utenti' AND column_name = 'is_vip'
@@ -105,7 +131,7 @@ BEGIN
         ALTER TABLE utenti ADD COLUMN is_vip BOOLEAN NOT NULL DEFAULT FALSE;
     END IF;
 
-    -- 6. Tabella impostazioni_sistema (Issue #20)
+    -- 7. Tabella impostazioni_sistema (Issue #20)
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.tables
         WHERE table_schema = 'public' AND table_name = 'impostazioni_sistema'
@@ -118,7 +144,7 @@ BEGIN
         );
     END IF;
 
-    -- 7. Tabella buoni_sconto (Issue #20)
+    -- 8. Tabella buoni_sconto (Issue #20)
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.tables
         WHERE table_schema = 'public' AND table_name = 'buoni_sconto'
@@ -132,6 +158,7 @@ BEGIN
             data_creazione TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
         CREATE INDEX IF NOT EXISTS ix_buoni_sconto_codice ON buoni_sconto(codice);
+    END IF;
     END IF;
 END $$;
 """
