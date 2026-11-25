@@ -13,6 +13,14 @@ from pydantic import BaseModel, Field
 from ...database import get_db
 from ...models import ImpostazioneSistema
 from ..auth import require_admin
+from ..services.nextcloud_service import (
+    NextcloudConfigModel,
+    get_nextcloud_config,
+    salva_nextcloud_config,
+    testa_connessione_nextcloud,
+    carica_backup_su_nextcloud,
+    elimina_backup_da_nextcloud,
+)
 
 logger = logging.getLogger("albert_admin_backup")
 
@@ -25,6 +33,12 @@ class BackupConfigModel(BaseModel):
     attivo: bool
     intervallo_ore: int = Field(default=24, ge=1, le=720)
     max_conservati: int = Field(default=5, ge=1, le=100)
+
+
+class NextcloudTestRequest(BaseModel):
+    url: Optional[str] = None
+    utente: Optional[str] = None
+    password: Optional[str] = None
 
 
 def _garantisci_cartella_backups():
@@ -205,11 +219,25 @@ def esegui_backup_programmatico(db: Optional[Session] = None, max_conservati: Op
     # Rotazione automatica FIFO: l'ultimo inserito elimina il più vecchio se count > max_conservati
     eliminati = applica_rotazione_backups(max_conservati)
 
+    # Sincronizzazione automatica su Nextcloud (se abilitata)
+    nextcloud_sync = None
+    if db is not None:
+        try:
+            nc_res = carica_backup_su_nextcloud(filepath, filename, db=db)
+            nextcloud_sync = nc_res
+            # Pulizia FIFO su Nextcloud per i dump eliminati localmente
+            for vecchio_file in eliminati:
+                elimina_backup_da_nextcloud(vecchio_file, db=db)
+        except Exception as e:
+            logger.warning(f"[NEXTCLOUD] Sincronizzazione non riuscita: {e}")
+            nextcloud_sync = {"caricato": False, "errore": str(e)}
+
     return {
         "nome_file": filename,
         "dimensione_bytes": stat.st_size,
         "dimensione": _formatta_bytes(stat.st_size),
         "eliminati": eliminati,
+        "nextcloud_sync": nextcloud_sync,
     }
 
 
@@ -308,20 +336,26 @@ def crea_backup_db(
     admin: str = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    """Esegue un dump completo del database PostgreSQL e applica la rotazione FIFO."""
+    """Esegue un dump completo del database PostgreSQL, applica la rotazione FIFO e sincronizza con Nextcloud."""
     try:
         res = esegui_backup_programmatico(db=db)
         eliminati = res.get("eliminati", [])
+        nc_sync = res.get("nextcloud_sync")
+
+        parti_msg = [f"Backup creato con successo: {res['nome_file']}."]
         if eliminati:
-            msg = f"Backup creato con successo: {res['nome_file']}. Rimossi {len(eliminati)} backup più vecchi per rotazione."
-        else:
-            msg = f"Backup creato con successo: {res['nome_file']}"
+            parti_msg.append(f"Rimossi {len(eliminati)} backup più vecchi per rotazione.")
+        if nc_sync and nc_sync.get("caricato"):
+            parti_msg.append("Sincronizzato su Nextcloud.")
+        elif nc_sync and nc_sync.get("errore"):
+            parti_msg.append(f"(Nextcloud: {nc_sync['errore']})")
 
         return {
-            "message": msg,
+            "message": " ".join(parti_msg),
             "nome_file": res["nome_file"],
             "dimensione": res["dimensione"],
             "eliminati": eliminati,
+            "nextcloud_sync": nc_sync,
         }
     except Exception as e:
         raise HTTPException(500, f"Impossibile generare il backup: {e}")
@@ -331,8 +365,9 @@ def crea_backup_db(
 def elimina_backup(
     nome_file: str,
     admin: str = Depends(require_admin),
+    db: Session = Depends(get_db),
 ):
-    """Permette all'amministratore di eliminare manualmente un file di backup."""
+    """Permette all'amministratore di eliminare manualmente un file di backup (anche da Nextcloud)."""
     if ".." in nome_file or "/" in nome_file or "\\" in nome_file:
         raise HTTPException(400, "Nome file non valido")
 
@@ -343,6 +378,7 @@ def elimina_backup(
 
     try:
         os.remove(filepath)
+        elimina_backup_da_nextcloud(nome_file, db=db)
         return {"message": f"Backup {nome_file} eliminato con successo", "nome_file": nome_file}
     except Exception as e:
         raise HTTPException(500, f"Impossibile eliminare il file: {e}")
@@ -425,3 +461,45 @@ async def ripristina_backup(
         }
     except Exception as e:
         raise HTTPException(500, f"Errore durante il ripristino del database: {e}")
+
+
+# ── CONFIGURAZIONE E TEST NEXTCLOUD (WEBDAV) ──
+
+@router.get("/nextcloud")
+def leggi_config_nextcloud(
+    admin: str = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Restituisce le impostazioni correnti di Nextcloud (password mascherata)."""
+    return get_nextcloud_config(db)["pubblica"]
+
+
+@router.post("/nextcloud")
+def imposta_config_nextcloud(
+    data: NextcloudConfigModel,
+    admin: str = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Salva la configurazione Nextcloud nel database."""
+    config_salvata = salva_nextcloud_config(db, data)
+    return {
+        "message": "Configurazione Nextcloud salvata con successo",
+        "config": config_salvata,
+    }
+
+
+@router.post("/nextcloud/test")
+def testa_connessione_nc(
+    data: Optional[NextcloudTestRequest] = None,
+    admin: str = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Verifica la connessione WebDAV a Nextcloud."""
+    req_url = data.url if data else None
+    req_utente = data.utente if data else None
+    req_password = data.password if data else None
+    esito = testa_connessione_nextcloud(url=req_url, utente=req_utente, password=req_password, db=db)
+    if not esito.get("success"):
+        raise HTTPException(400, detail=esito.get("message", "Connessione Nextcloud fallita"))
+    return esito
+

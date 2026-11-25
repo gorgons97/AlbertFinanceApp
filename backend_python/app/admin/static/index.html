@@ -146,6 +146,8 @@
     }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #334155; color: #fff; }
+    .btn-secondary:hover { background: #475569; }
     .btn-success { background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
 
@@ -376,6 +378,59 @@
           <div>Ultimo backup automatico: <strong id="info-ultimo-backup" style="color: var(--text);">Mai</strong></div>
           <div>Prossima esecuzione stimata: <strong id="info-prossimo-backup" style="color: var(--text);">--</strong></div>
           <div>Limite archivio attivo: <strong id="info-limite-archivio" style="color: var(--text);">5</strong> dump max</div>
+        </div>
+      </div>
+
+      <!-- CARD NEXTCLOUD WEBDAV -->
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+          <h2 class="card-title" style="margin: 0;">☁️ Sincronizzazione Remota Nextcloud (WebDAV)</h2>
+          <span id="badge-stato-nextcloud" class="badge badge-std">In caricamento...</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
+          Invia automaticamente una copia di ogni nuovo backup su una cartella remota della tua istanza Nextcloud tramite protocollo WebDAV standard.
+          Anche la rotazione FIFO viene propagata: quando un backup locale viene rimosso per limite di ritenzione, viene rimosso anche da Nextcloud per risparmiare spazio.
+        </p>
+
+        <form id="form-nextcloud-config" onsubmit="salvaConfigNextcloud(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Stato Integrazione</label>
+            <select id="nc-attivo" class="input">
+              <option value="false">Disattivato</option>
+              <option value="true">Attivo (Upload automatico)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>URL Server Nextcloud</label>
+            <input type="text" id="nc-url" class="input" placeholder="es. http://192.168.1.103:8080">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Utente Nextcloud</label>
+            <input type="text" id="nc-utente" class="input" placeholder="es. Albert">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Password / App Token</label>
+            <input type="password" id="nc-password" class="input" placeholder="Password o App Password">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Cartella Remota WebDAV</label>
+            <input type="text" id="nc-cartella" class="input" value="Backups/Albert" placeholder="es. Backups/Albert">
+          </div>
+
+          <div style="display: flex; gap: 0.5rem;">
+            <button type="button" class="btn btn-secondary" onclick="testaConnessioneNextcloud()" style="white-space: nowrap;">🔍 Testa</button>
+            <button type="submit" class="btn btn-primary" style="white-space: nowrap;">💾 Salva</button>
+          </div>
+        </form>
+
+        <div style="margin-top: 1rem; padding: 0.75rem 1rem; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem; color: var(--text-muted); display: flex; gap: 2rem; flex-wrap: wrap;">
+          <div>Ultimo sync remoto: <strong id="nc-info-ultimo-sync" style="color: var(--text);">Nessuno</strong></div>
+          <div>Esito: <strong id="nc-info-stato" style="color: var(--text);">--</strong></div>
+          <div>Cartella target: <code id="nc-info-cartella" style="color: var(--primary);">Backups/Albert</code></div>
         </div>
       </div>
 
@@ -655,6 +710,8 @@
     // ── BACKUP ──
     async function caricaBackups() {
       try {
+        caricaConfigNextcloud();
+
         // 1. Carica configurazione pianificazione
         const resConfig = await fetch('/api/backup/config');
         if (resConfig.ok) {
@@ -749,6 +806,93 @@
         if (!res.ok) throw new Error(data.detail || 'Errore eliminazione');
         mostraAlert(data.message);
         caricaBackups();
+      } catch (err) {
+        mostraAlert(err.message, 'error');
+      }
+    }
+
+    // ── NEXTCLOUD CONFIG ──
+    async function caricaConfigNextcloud() {
+      try {
+        const res = await fetch('/api/backup/nextcloud');
+        if (!res.ok) return;
+        const cfg = await res.json();
+        document.getElementById('nc-attivo').value = cfg.abilitato ? 'true' : 'false';
+        document.getElementById('nc-url').value = cfg.url || '';
+        document.getElementById('nc-utente').value = cfg.utente || '';
+        document.getElementById('nc-cartella').value = cfg.cartella || 'Backups/Albert';
+        if (cfg.password_impostata) {
+          document.getElementById('nc-password').placeholder = '•••••••• (Salvata nel sistema)';
+          document.getElementById('nc-password').value = '';
+        } else {
+          document.getElementById('nc-password').placeholder = 'Password o App Password';
+        }
+
+        const badge = document.getElementById('badge-stato-nextcloud');
+        if (cfg.abilitato) {
+          badge.className = 'badge badge-success';
+          badge.textContent = 'Attivo (WebDAV)';
+        } else {
+          badge.className = 'badge badge-std';
+          badge.textContent = 'Disattivato';
+        }
+
+        document.getElementById('nc-info-ultimo-sync').textContent = cfg.ultimo_sync || 'Nessuno';
+        document.getElementById('nc-info-stato').textContent = cfg.ultimo_stato || '--';
+        document.getElementById('nc-info-cartella').textContent = cfg.cartella || 'Backups/Albert';
+      } catch (err) {
+        console.warn('Errore lettura config Nextcloud:', err);
+      }
+    }
+
+    async function salvaConfigNextcloud(e) {
+      e.preventDefault();
+      const abilitato = document.getElementById('nc-attivo').value === 'true';
+      const url = document.getElementById('nc-url').value.trim();
+      const utente = document.getElementById('nc-utente').value.trim();
+      const password = document.getElementById('nc-password').value;
+      const cartella = document.getElementById('nc-cartella').value.trim() || 'Backups/Albert';
+
+      try {
+        const res = await fetch('/api/backup/nextcloud', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            abilitato,
+            url,
+            utente,
+            password: password ? password : null,
+            cartella
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Errore salvataggio Nextcloud');
+        mostraAlert(data.message);
+        caricaConfigNextcloud();
+      } catch (err) {
+        mostraAlert(err.message, 'error');
+      }
+    }
+
+    async function testaConnessioneNextcloud() {
+      const url = document.getElementById('nc-url').value.trim();
+      const utente = document.getElementById('nc-utente').value.trim();
+      const password = document.getElementById('nc-password').value;
+
+      try {
+        mostraAlert('Verifica connessione WebDAV a Nextcloud in corso...', 'success');
+        const res = await fetch('/api/backup/nextcloud/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: url || null,
+            utente: utente || null,
+            password: password ? password : null
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Test fallito');
+        mostraAlert(data.message, 'success');
       } catch (err) {
         mostraAlert(err.message, 'error');
       }

@@ -62,6 +62,36 @@ Dal **Portale di Amministrazione** (porta `8002`, tab **Backup & Ripristino**) o
    - Quando viene creato un nuovo backup (sia manuale che automatico), se il totale dei file supera la soglia impostata, **l'ultimo backup generato elimina il file più datato nella lista** (politica First-In-First-Out).
    - I file di dump vengono salvati nel volume persistente `./backups/` dell'host.
 
+### 1.7 Sincronizzazione Remota Automatica su Nextcloud (WebDAV)
+
+Albert integra un client WebDAV nativo nel backend Python per sincronizzare automaticamente i backup su un'istanza Nextcloud (o storage WebDAV compatibile), garantendo una seconda copia geografica di sicurezza fuori dall'host:
+
+1. **Come funziona**:
+   - All'esecuzione di ogni backup (sia manuale da interfaccia che automatico pianificato dallo scheduler), il dump generato viene inviato via WebDAV (`HTTP PUT`) nella cartella remota specificata (default: `Backups/Albert`).
+   - Le sottocartelle remote su Nextcloud vengono create automaticamente (`HTTP MKCOL`) se non già esistenti.
+   - **Rotazione FIFO sincronizzata**: quando un backup obsoleto viene eliminato localmente per rispettare il limite massimo configurato, il backend invia un comando `HTTP DELETE` su Nextcloud per rimuovere lo stesso file ed evitare saturazione di spazio sul cloud.
+   - Anche l'eliminazione manuale di un dump dalla tabella dell'Admin panel rimuove automaticamente la copia remota da Nextcloud.
+
+2. **Configurazione tramite Portale Admin**:
+   - Accedi a `http://localhost:8002` (o porta configurata per l'Admin panel).
+   - Nella scheda **Backup & Ripristino**, compila la sezione **☁️ Sincronizzazione Remota Nextcloud (WebDAV)**:
+     - **URL Server Nextcloud**: URL base (es. `http://192.168.1.103:8080`). Se inserisci per errore percorsi come `/remote.php/dav/files/...`, il backend li normalizza automaticamente.
+     - **Utente**: Il nome utente Nextcloud.
+     - **Password**: Password dell'account o (consigliato) una **App Password / Token applicativo** generato dalle impostazioni di sicurezza di Nextcloud.
+     - **Cartella Remota**: Percorso della cartella remota (es. `Backups/Albert`).
+   - Clicca su **🔍 Testa WebDAV** per verificare immediatamente la connessione, l'autenticazione e la versione di Nextcloud.
+   - Clicca su **💾 Salva** per memorizzare le credenziali nel database in modo sicuro (le password non vengono mai mostrate in chiaro nell'interfaccia).
+
+3. **Configurazione tramite file `.env` / `.env-vps`**:
+   È possibile preconfigurare i parametri direttamente nelle variabili d'ambiente (il database ha precedenza se modificato successivamente dall'interfaccia):
+   ```env
+   NEXTCLOUD_BACKUP_ENABLED=true
+   NEXTCLOUD_URL=http://192.168.1.103:8080
+   NEXTCLOUD_USER=Albert
+   NEXTCLOUD_PASSWORD=tua_app_password
+   NEXTCLOUD_FOLDER=Backups/Albert
+   ```
+
 ---
 
 ## 2. Ripristino

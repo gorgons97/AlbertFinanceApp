@@ -25,6 +25,15 @@ from app.admin.routes.backup import (
     salva_backup_config,
     applica_rotazione_backups,
 )
+from app.admin.services.nextcloud_service import (
+    NextcloudConfigModel,
+    _normalizza_base_url,
+    get_nextcloud_config,
+    salva_nextcloud_config,
+    testa_connessione_nextcloud,
+    carica_backup_su_nextcloud,
+    elimina_backup_da_nextcloud,
+)
 
 engine = create_engine("sqlite:///:memory:")
 TestingSessionLocal = sessionmaker(bind=engine)
@@ -167,6 +176,104 @@ def test_config_backup_pianificati():
     print("✓ test_config_backup_pianificati SUPERATO")
 
 
+def test_nextcloud_url_normalizer():
+    assert _normalizza_base_url("http://192.168.1.103:8080/remote.php/dav/files/Albert/") == "http://192.168.1.103:8080"
+    assert _normalizza_base_url("192.168.1.103:8080") == "http://192.168.1.103:8080"
+    assert _normalizza_base_url("https://nextcloud.example.com///") == "https://nextcloud.example.com"
+    assert _normalizza_base_url("http://localhost:8080/remote.php/webdav") == "http://localhost:8080"
+    print("✓ test_nextcloud_url_normalizer SUPERATO")
+
+
+def test_nextcloud_config_crud():
+    db = TestingSessionLocal()
+    # 1. Salva nuova configurazione con password in chiaro
+    cfg_in = NextcloudConfigModel(
+        abilitato=True,
+        url="http://192.168.1.103:8080/remote.php/dav/files/Albert",
+        utente="Albert",
+        password="segreto_password_123",
+        cartella="Backups/Albert"
+    )
+    pub = salva_nextcloud_config(db, cfg_in)
+    assert pub["abilitato"] is True
+    assert pub["url"] == "http://192.168.1.103:8080"
+    assert pub["password"] == "••••••••"
+    assert pub["password_impostata"] is True
+
+    # 2. Leggi privata
+    priv = get_nextcloud_config(db)["privata"]
+    assert priv["password"] == "segreto_password_123"
+
+    # 3. Aggiorna mantenendo la password mascherata
+    cfg_update = NextcloudConfigModel(
+        abilitato=True,
+        url="http://192.168.1.103:8080",
+        utente="Albert",
+        password="••••••••",
+        cartella="Backups/Albert_Modificato"
+    )
+    salva_nextcloud_config(db, cfg_update)
+    priv_dopo = get_nextcloud_config(db)["privata"]
+    assert priv_dopo["password"] == "segreto_password_123"  # non sovrascritta!
+    assert priv_dopo["cartella"] == "Backups/Albert_Modificato"
+    print("✓ test_nextcloud_config_crud SUPERATO")
+
+
+def test_nextcloud_test_connection_mock():
+    from unittest.mock import patch
+    import urllib.error
+    import io
+
+    # Mock connessione riuscita (PROPFIND 207)
+    mock_resp = MagicMock()
+    mock_resp.status = 207
+    mock_resp.__enter__.return_value = mock_resp
+
+    with patch("urllib.request.urlopen", return_value=mock_resp):
+        esito = testa_connessione_nextcloud("http://192.168.1.103:8080", "Albert", "pass")
+        assert esito["success"] is True
+
+    # Mock errore 401
+    with patch("urllib.request.urlopen", side_effect=urllib.error.HTTPError("url", 401, "Unauthorized", {}, None)):
+        esito_err = testa_connessione_nextcloud("http://192.168.1.103:8080", "Albert", "pass")
+        assert esito_err["success"] is False
+        assert "Autenticazione fallita" in esito_err["message"]
+
+    print("✓ test_nextcloud_test_connection_mock SUPERATO")
+
+
+def test_nextcloud_upload_and_delete_mock():
+    import tempfile
+    from unittest.mock import patch
+
+    db = TestingSessionLocal()
+    salva_nextcloud_config(db, NextcloudConfigModel(
+        abilitato=True,
+        url="http://192.168.1.103:8080",
+        utente="Albert",
+        password="password123",
+        cartella="Backups/Albert"
+    ))
+
+    with tempfile.NamedTemporaryFile(suffix=".dump") as tmp:
+        tmp.write(b"CONTENUTO DUMP")
+        tmp.flush()
+
+        mock_resp = MagicMock()
+        mock_resp.status = 201
+        mock_resp.__enter__.return_value = mock_resp
+
+        with patch("urllib.request.urlopen", return_value=mock_resp):
+            res_upload = carica_backup_su_nextcloud(tmp.name, "albert_test.dump", db=db)
+            assert res_upload["caricato"] is True
+            assert "albert_test.dump" in res_upload["url_remoto"]
+
+            res_del = elimina_backup_da_nextcloud("albert_test.dump", db=db)
+            assert res_del is True
+
+    print("✓ test_nextcloud_upload_and_delete_mock SUPERATO")
+
+
 if __name__ == "__main__":
     test_privacy_utenti()
     test_assegna_vip()
@@ -175,4 +282,8 @@ if __name__ == "__main__":
     test_formatta_bytes()
     test_rotazione_backups()
     test_config_backup_pianificati()
+    test_nextcloud_url_normalizer()
+    test_nextcloud_config_crud()
+    test_nextcloud_test_connection_mock()
+    test_nextcloud_upload_and_delete_mock()
     print("TUTTI I TEST ADMIN SUPERATI CON SUCCESSO!")
