@@ -44,6 +44,9 @@ services:
       DATABASE_URL: postgresql://albert:${POSTGRES_PASSWORD}@db:5432/albert_app
       SECRET_KEY: ${SECRET_KEY}
       CORS_ORIGINS: ${CORS_ORIGINS}
+      ADMIN_PORT: ${ADMIN_PORT:-8002}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-albert_admin_secure_pass}
 
   frontend:
     build:
