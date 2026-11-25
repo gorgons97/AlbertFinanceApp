@@ -18,7 +18,13 @@ from app.admin.routes.impostazioni import (
     leggi_piani, salva_piani, PianiRequest,
     lista_buoni_sconto, crea_buono_sconto, BuonoScontoCreate,
 )
-from app.admin.routes.backup import _formatta_bytes
+from app.admin.routes.backup import (
+    _formatta_bytes,
+    BackupConfigModel,
+    get_backup_config,
+    salva_backup_config,
+    applica_rotazione_backups,
+)
 
 engine = create_engine("sqlite:///:memory:")
 TestingSessionLocal = sessionmaker(bind=engine)
@@ -120,10 +126,53 @@ def test_formatta_bytes():
     print("✓ test_formatta_bytes SUPERATO")
 
 
+def test_rotazione_backups():
+    import tempfile
+    import time
+    from unittest.mock import patch
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        with patch("app.admin.routes.backup.BACKUPS_DIR", temp_dir):
+            for i in range(1, 6):
+                f_path = os.path.join(temp_dir, f"albert_backup_test_{i}.dump")
+                with open(f_path, "w") as f:
+                    f.write(f"backup_{i}")
+                os.utime(f_path, (time.time() + i * 10, time.time() + i * 10))
+
+            eliminati = applica_rotazione_backups(max_conservati=3)
+            assert len(eliminati) == 2
+            assert "albert_backup_test_1.dump" in eliminati
+            assert "albert_backup_test_2.dump" in eliminati
+
+            rimasti = os.listdir(temp_dir)
+            assert len(rimasti) == 3
+            assert "albert_backup_test_3.dump" in rimasti
+            assert "albert_backup_test_4.dump" in rimasti
+            assert "albert_backup_test_5.dump" in rimasti
+            print("✓ test_rotazione_backups SUPERATO")
+
+
+def test_config_backup_pianificati():
+    db = TestingSessionLocal()
+    cfg_data = BackupConfigModel(attivo=True, intervallo_ore=12, max_conservati=4)
+    res = salva_backup_config(db, cfg_data)
+    assert res["config"]["attivo"] is True
+    assert res["config"]["intervallo_ore"] == 12
+    assert res["config"]["max_conservati"] == 4
+
+    letta = get_backup_config(db)
+    assert letta["attivo"] is True
+    assert letta["intervallo_ore"] == 12
+    assert letta["max_conservati"] == 4
+    print("✓ test_config_backup_pianificati SUPERATO")
+
+
 if __name__ == "__main__":
     test_privacy_utenti()
     test_assegna_vip()
     test_invia_notifiche()
     test_piani_e_buoni()
     test_formatta_bytes()
+    test_rotazione_backups()
+    test_config_backup_pianificati()
     print("TUTTI I TEST ADMIN SUPERATI CON SUCCESSO!")

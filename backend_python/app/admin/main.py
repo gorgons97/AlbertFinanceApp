@@ -1,11 +1,14 @@
 import os
 import logging
+import asyncio
 from fastapi import FastAPI, Depends
 from fastapi.responses import HTMLResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 
+from ..database import SessionLocal
 from .auth import require_admin
 from .routes import utenti, notifiche, backup, sistema, impostazioni
+from .routes.backup import verifica_ed_esegui_backup_automatico
 
 logger = logging.getLogger("albert_admin")
 
@@ -42,3 +45,27 @@ def index_admin(admin: str = Depends(require_admin)):
     if os.path.exists(INDEX_PATH):
         return FileResponse(INDEX_PATH)
     return "<h1>Albert Admin Portal</h1><p>Interfaccia grafica non trovata.</p>"
+
+
+async def scheduler_backup_automatici():
+    """Loop asincrono in background: verifica periodicamente i backup scadenzati e applica la rotazione."""
+    logger.info("[BACKUP SCHEDULER] Loop di controllo backup avviato (check ogni 60s).")
+    # Breve pausa iniziale per attendere l'avvio completo dell'applicazione
+    await asyncio.sleep(10)
+    while True:
+        try:
+            with SessionLocal() as db:
+                verifica_ed_esegui_backup_automatico(db)
+        except asyncio.CancelledError:
+            logger.info("[BACKUP SCHEDULER] Loop arrestato.")
+            break
+        except Exception as e:
+            logger.error(f"[BACKUP SCHEDULER] Errore nel ciclo di controllo: {e}", exc_info=True)
+
+        await asyncio.sleep(60)
+
+
+@app.on_event("startup")
+async def on_startup():
+    asyncio.create_task(scheduler_backup_automatici())
+

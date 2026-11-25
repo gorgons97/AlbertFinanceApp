@@ -330,11 +330,60 @@
 
     <!-- TAB 3: BACKUP & RIPRISTINO -->
     <section id="tab-backup" style="display: none;">
+      <!-- CARD PIANIFICAZIONE & ROTAZIONE -->
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+          <h2 class="card-title" style="margin: 0;">⏱️ Pianificazione Backup Automatici & Rotazione FIFO</h2>
+          <span id="badge-stato-backup-auto" class="badge badge-std">In caricamento...</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
+          Configura l'intervallo temporale per l'esecuzione automatica dei backup e il numero massimo di file da conservare. 
+          Al superamento del limite impostato, <strong>ogni nuovo backup eliminerà automaticamente il file più datato</strong> (politica FIFO a rotazione continua).
+        </p>
+
+        <form id="form-backup-config" onsubmit="salvaConfigBackup(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; align-items: end;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Backup Automatico</label>
+            <select id="backup-auto-attivo" class="input">
+              <option value="false">Disattivato</option>
+              <option value="true">Attivo (Pianificato)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Frequenza Esecuzione</label>
+            <select id="backup-auto-intervallo" class="input">
+              <option value="1">Ogni 1 ora (Test)</option>
+              <option value="6">Ogni 6 ore</option>
+              <option value="12">Ogni 12 ore</option>
+              <option value="24" selected>Ogni 24 ore (1 giorno)</option>
+              <option value="48">Ogni 48 ore (2 giorni)</option>
+              <option value="168">Ogni 7 giorni (1 settimana)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Max Dump Conservati (Rotazione)</label>
+            <input type="number" id="backup-auto-max" class="input" min="1" max="100" value="5" required title="Numero massimo di backup conservati">
+          </div>
+
+          <div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">💾 Salva Pianificazione</button>
+          </div>
+        </form>
+
+        <div style="margin-top: 1rem; padding: 0.75rem 1rem; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem; color: var(--text-muted); display: flex; gap: 2rem; flex-wrap: wrap;">
+          <div>Ultimo backup automatico: <strong id="info-ultimo-backup" style="color: var(--text);">Mai</strong></div>
+          <div>Prossima esecuzione stimata: <strong id="info-prossimo-backup" style="color: var(--text);">--</strong></div>
+          <div>Limite archivio attivo: <strong id="info-limite-archivio" style="color: var(--text);">5</strong> dump max</div>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="card">
-          <h2 class="card-title">Crea Nuovo Backup</h2>
+          <h2 class="card-title">Crea Nuovo Backup Manuale</h2>
           <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">
-            Genera un dump PostgreSQL completo e sicuro di tutti i dati applicativi e degli utenti.
+            Genera un dump PostgreSQL completo immediato. Se il limite di rotazione è attivo, il backup più vecchio verrà rimosso.
           </p>
           <button class="btn btn-primary" onclick="creaBackup()">💾 Esegui Dump Ora</button>
         </div>
@@ -350,7 +399,10 @@
       </div>
 
       <div class="card">
-        <h2 class="card-title">Archivio Backup Disponibili</h2>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+          <h2 class="card-title" style="margin: 0;">Archivio Backup Disponibili</h2>
+          <span id="backups-count-badge" class="badge badge-std">--</span>
+        </div>
         <div class="table-container">
           <table>
             <thead>
@@ -603,27 +655,102 @@
     // ── BACKUP ──
     async function caricaBackups() {
       try {
-        const res = await fetch('/api/backup/lista');
-        const list = await res.json();
+        // 1. Carica configurazione pianificazione
+        const resConfig = await fetch('/api/backup/config');
+        if (resConfig.ok) {
+          const cfg = await resConfig.json();
+          document.getElementById('backup-auto-attivo').value = cfg.attivo ? 'true' : 'false';
+          document.getElementById('backup-auto-intervallo').value = String(cfg.intervallo_ore);
+          document.getElementById('backup-auto-max').value = cfg.max_conservati;
+
+          const badge = document.getElementById('badge-stato-backup-auto');
+          if (cfg.attivo) {
+            badge.className = 'badge badge-success';
+            badge.textContent = `Attivo (ogni ${cfg.intervallo_ore}h)`;
+          } else {
+            badge.className = 'badge badge-std';
+            badge.textContent = 'Disattivato';
+          }
+
+          document.getElementById('info-ultimo-backup').textContent = cfg.ultimo_backup || 'Nessuno';
+          document.getElementById('info-prossimo-backup').textContent = cfg.prossimo_backup_stimato || (cfg.attivo ? 'Alla prossima verifica' : '--');
+          document.getElementById('info-limite-archivio').textContent = cfg.max_conservati;
+        }
+
+        // 2. Carica elenco file backup
+        const resList = await fetch('/api/backup/lista');
+        const list = await resList.json();
         const tbody = document.getElementById('backups-tbody');
+        const maxConservati = parseInt(document.getElementById('backup-auto-max').value) || 5;
+        const countBadge = document.getElementById('backups-count-badge');
+        countBadge.textContent = `${list.length} di max ${maxConservati} conservati`;
+
         if (list.length === 0) {
           tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Nessun backup trovato nella cartella.</td></tr>';
           return;
         }
+
         tbody.innerHTML = list.map(b => `
           <tr>
             <td><code>${b.nome_file}</code></td>
             <td>${b.dimensione_formattata}</td>
             <td>${b.data_creazione}</td>
             <td>
-              <a href="/api/backup/scarica/${encodeURIComponent(b.nome_file)}" class="btn btn-primary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;" download>
-                ⬇️ Scarica
-              </a>
+              <div style="display: flex; gap: 0.5rem;">
+                <a href="/api/backup/scarica/${encodeURIComponent(b.nome_file)}" class="btn btn-primary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;" download>
+                  ⬇️ Scarica
+                </a>
+                <button onclick="eliminaBackup('${b.nome_file}')" class="btn btn-danger" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">
+                  🗑️ Elimina
+                </button>
+              </div>
             </td>
           </tr>
         `).join('');
       } catch (err) {
         mostraAlert('Errore caricamento backup: ' + err.message, 'error');
+      }
+    }
+
+    async function salvaConfigBackup(e) {
+      e.preventDefault();
+      const attivo = document.getElementById('backup-auto-attivo').value === 'true';
+      const intervallo_ore = parseInt(document.getElementById('backup-auto-intervallo').value);
+      const max_conservati = parseInt(document.getElementById('backup-auto-max').value);
+
+      try {
+        const res = await fetch('/api/backup/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ attivo, intervallo_ore, max_conservati })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Errore salvataggio configurazione');
+        let msg = data.message;
+        if (data.eliminati_per_rotazione && data.eliminati_per_rotazione.length > 0) {
+          msg += ` (Rimossi ${data.eliminati_per_rotazione.length} vecchi dump per rotazione)`;
+        }
+        mostraAlert(msg);
+        caricaBackups();
+      } catch (err) {
+        mostraAlert(err.message, 'error');
+      }
+    }
+
+    async function eliminaBackup(nomeFile) {
+      if (!confirm(`Sei sicuro di voler eliminare definitivamente il file di backup ${nomeFile}?`)) {
+        return;
+      }
+      try {
+        const res = await fetch('/api/backup/' + encodeURIComponent(nomeFile), {
+          method: 'DELETE'
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Errore eliminazione');
+        mostraAlert(data.message);
+        caricaBackups();
+      } catch (err) {
+        mostraAlert(err.message, 'error');
       }
     }
 
