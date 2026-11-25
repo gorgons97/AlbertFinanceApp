@@ -37,7 +37,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS}
       ADMIN_PORT: ${ADMIN_PORT:-8002}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-albert_admin_secure_pass}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
 
   frontend:
     build:
