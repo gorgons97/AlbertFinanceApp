@@ -9,6 +9,7 @@ CREATE TABLE utenti (
     cognome VARCHAR(100) NOT NULL,
     email VARCHAR(100) UNIQUE NOT NULL,
     password_hash VARCHAR(255),
+    is_vip BOOLEAN NOT NULL DEFAULT FALSE,
     data_creazione TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX ix_utenti_supabase_uid ON utenti(supabase_uid);
@@ -121,3 +122,22 @@ CREATE TABLE transazioni_periodiche (
 );
 CREATE INDEX ix_transazioni_periodiche_id_utente ON transazioni_periodiche(id_utente);
 CREATE INDEX ix_transazioni_periodiche_id_portafoglio ON transazioni_periodiche(id_portafoglio);
+
+-- Tabella Impostazioni Sistema (Issue #20)
+CREATE TABLE impostazioni_sistema (
+    chiave VARCHAR(100) PRIMARY KEY,
+    valore TEXT NOT NULL,
+    descrizione TEXT,
+    data_aggiornamento TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Tabella Buoni Sconto (Issue #20)
+CREATE TABLE buoni_sconto (
+    id_buono SERIAL PRIMARY KEY,
+    codice VARCHAR(50) UNIQUE NOT NULL,
+    tipo VARCHAR(20) NOT NULL DEFAULT 'percentuale',
+    valore NUMERIC(10, 2) NOT NULL,
+    attivo BOOLEAN NOT NULL DEFAULT TRUE,
+    data_creazione TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX ix_buoni_sconto_codice ON buoni_sconto(codice);

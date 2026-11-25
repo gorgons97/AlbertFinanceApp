@@ -122,13 +122,51 @@ BEGIN
         CREATE INDEX IF NOT EXISTS ix_transazioni_periodiche_id_utente ON transazioni_periodiche(id_utente);
         CREATE INDEX IF NOT EXISTS ix_transazioni_periodiche_id_portafoglio ON transazioni_periodiche(id_portafoglio);
     END IF;
+
+    -- 6. Colonna is_vip su utenti (Issue #20 e #79)
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'utenti' AND column_name = 'is_vip'
+    ) THEN
+        ALTER TABLE utenti ADD COLUMN is_vip BOOLEAN NOT NULL DEFAULT FALSE;
+    END IF;
+
+    -- 7. Tabella impostazioni_sistema (Issue #20)
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_name = 'impostazioni_sistema'
+    ) THEN
+        CREATE TABLE impostazioni_sistema (
+            chiave VARCHAR(100) PRIMARY KEY,
+            valore TEXT NOT NULL,
+            descrizione TEXT,
+            data_aggiornamento TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+    END IF;
+
+    -- 8. Tabella buoni_sconto (Issue #20)
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_name = 'buoni_sconto'
+    ) THEN
+        CREATE TABLE buoni_sconto (
+            id_buono SERIAL PRIMARY KEY,
+            codice VARCHAR(50) UNIQUE NOT NULL,
+            tipo VARCHAR(20) NOT NULL DEFAULT 'percentuale',
+            valore NUMERIC(10, 2) NOT NULL,
+            attivo BOOLEAN NOT NULL DEFAULT TRUE,
+            data_creazione TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS ix_buoni_sconto_codice ON buoni_sconto(codice);
+    END IF;
 END $$;
 """
 
 
 def esegui_migrazione():
-    print("[MIGRATION] Verifica e aggiornamento schema categorie (Issue #30 & #55)...")
+    print("[MIGRATION] Verifica e aggiornamento schema categorie e utenti (Issue #30, #55, #79)...")
     with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE utenti ADD COLUMN IF NOT EXISTS is_vip BOOLEAN DEFAULT FALSE;"))
         conn.execute(text(MIGRATION_SQL))
 
     # Popola le categorie di base per eventuali utenti che non hanno ancora alcuna categoria

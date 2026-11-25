@@ -15,7 +15,7 @@ const bottomItems = [
     { id: 'logout',       icon: '🚪', label: 'Esci' },
 ];
 
-const Sidebar = ({ collapsed, onToggle, onMenuClick, onLogout, mobileOpen, onMobileClose, activePage }) => {
+const Sidebar = ({ collapsed, onToggle, onMenuClick, onLogout, mobileOpen, onMobileClose, activePage, currentUser }) => {
     const { t } = useTranslation();
 
     const handleClick = (id, label) => {
@@ -42,6 +42,11 @@ const Sidebar = ({ collapsed, onToggle, onMenuClick, onLogout, mobileOpen, onMob
                 <div className="sidebar-header">
                     <div className="sidebar-logo">
                         <span className="logo-text">{collapsed && !mobileOpen ? 'A' : 'Albert'}</span>
+                        {currentUser?.is_vip && (
+                            <span className={`vip-badge-sidebar ${collapsed && !mobileOpen ? 'collapsed' : ''}`} title={t('Utente VIP')}>
+                                {collapsed && !mobileOpen ? '★' : 'VIP'}
+                            </span>
+                        )}
                     </div>
                     <button className="sidebar-toggle" onClick={onToggle} title={collapsed ? 'Espandi menu' : 'Riduci menu'}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

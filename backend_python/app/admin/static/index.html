@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Albert — Amministrazione di Sistema</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --border: #334155;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius: 0.5rem;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+    /* Sidebar */
+    .sidebar {
+      width: 250px;
+      background: #090d16;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem 1rem;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+      padding: 0 0.5rem;
+    }
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      background: var(--primary);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #fff;
+    }
+    .brand-title { font-size: 1.1rem; font-weight: 700; }
+    .brand-badge {
+      font-size: 0.65rem;
+      background: var(--warning);
+      color: #000;
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-weight: 700;
+      margin-left: 0.25rem;
+    }
+    .nav { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: transparent;
+      border: none;
+      border-radius: var(--radius);
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: all 150ms ease;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
+    .nav-btn.active { background: var(--primary); color: #fff; }
+
+    /* Content Area */
+    .main {
+      flex: 1;
+      padding: 2rem;
+      overflow-y: auto;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .page-title { font-size: 1.5rem; font-weight: 700; }
+    .page-desc { font-size: 0.9rem; color: var(--text-muted); margin-top: 0.25rem; }
+
+    /* Cards & Containers */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Forms & Controls */
+    .form-group { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 1rem; }
+    .form-group label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+    .input, select, textarea {
+      padding: 0.65rem 0.85rem;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      font-family: inherit;
+    }
+    .input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.65rem 1.25rem;
+      border-radius: var(--radius);
+      border: none;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 150ms ease;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #334155; color: #fff; }
+    .btn-secondary:hover { background: #475569; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+
+    /* Tables */
+    .table-container { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+    th {
+      padding: 0.75rem 1rem;
+      border-bottom: 2px solid var(--border);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    /* Badges & Switches */
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .badge-vip { background: #fef08a; color: #854d0e; }
+    .badge-std { background: #334155; color: #94a3b8; }
+    .badge-success { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .badge-danger { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background-color: #334155; transition: .2s; border-radius: 24px;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 18px; width: 18px;
+      left: 3px; bottom: 3px; background-color: white;
+      transition: .2s; border-radius: 50%;
+    }
+    input:checked + .slider { background-color: #eab308; }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    /* Meter / Progress */
+    .progress-bar-bg {
+      background: #0f172a;
+      border-radius: 9999px;
+      height: 12px;
+      overflow: hidden;
+      margin: 0.5rem 0;
+    }
+    .progress-bar-fill {
+      background: var(--primary);
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 300ms ease;
+    }
+
+    .alert {
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius);
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+    .alert-success { background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #6ee7b7; }
+    .alert-error { background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fca5a5; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; }
+
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">A</div>
+      <div>
+        <span class="brand-title">Albert</span>
+        <span class="brand-badge">ADMIN</span>
+      </div>
+    </div>
+    <ul class="nav">
+      <li><button class="nav-btn active" onclick="mostraTab('utenti')">👥 Utenti & VIP</button></li>
+      <li><button class="nav-btn" onclick="mostraTab('notifiche')">📢 Invia Notifiche</button></li>
+      <li><button class="nav-btn" onclick="mostraTab('backup')">💾 Backup & Ripristino</button></li>
+      <li><button class="nav-btn" onclick="mostraTab('storage')">📊 Storage & Risorse</button></li>
+      <li><button class="nav-btn" onclick="mostraTab('piani')">💳 Piani & Buoni Sconto</button></li>
+    </ul>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1 class="page-title" id="tab-title">👥 Gestione Utenti</h1>
+        <p class="page-desc" id="tab-desc">Visualizza gli utenti registrati e assegna lo status VIP.</p>
+      </div>
+      <div>
+        <button class="btn btn-primary" onclick="aggiornaDatiTabCorrente()">🔄 Aggiorna</button>
+      </div>
+    </div>
+
+    <div id="alert-box" style="display: none;"></div>
+
+    <!-- TAB 1: UTENTI & VIP -->
+    <section id="tab-utenti">
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+          <h2 class="card-title" style="margin-bottom: 0;">Elenco Utenti</h2>
+          <input type="text" id="search-utenti" class="input" placeholder="🔍 Cerca nome o email..." oninput="filtraUtenti()" style="width: 250px;">
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nome</th>
+                <th>Cognome</th>
+                <th>Email</th>
+                <th>Status</th>
+                <th>Assegna VIP</th>
+              </tr>
+            </thead>
+            <tbody id="utenti-tbody">
+              <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Caricamento utenti...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INVIA NOTIFICHE -->
+    <section id="tab-notifiche" style="display: none;">
+      <div class="card" style="max-width: 700px;">
+        <h2 class="card-title">📢 Trasmetti Notifica agli Utenti</h2>
+        <form onsubmit="inviaNotifica(event)">
+          <div class="form-group">
+            <label>Destinatari (Target)</label>
+            <select id="notif-target" onchange="gestisciCambioTarget()">
+              <option value="tutti">Tutti gli utenti</option>
+              <option value="standard">Solo utenti Standard (non VIP)</option>
+              <option value="vip">Solo utenti VIP</option>
+              <option value="personalizzato">Email specifiche (singola o lista separata da virgola)</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="group-custom-emails" style="display: none;">
+            <label>Email Destinatari (separate da virgola)</label>
+            <textarea id="notif-emails" rows="2" placeholder="mario.rossi@example.com, luca.bianchi@example.com"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Titolo Notifica</label>
+            <input type="text" id="notif-titolo" class="input" placeholder="es. Manutenzione programmata o Nuova funzione!" required>
+          </div>
+
+          <div class="form-group">
+            <label>Messaggio</label>
+            <textarea id="notif-messaggio" rows="4" placeholder="Inserisci il testo dettagliato della notifica..." required></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary">🚀 Invia Notifica</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 3: BACKUP & RIPRISTINO -->
+    <section id="tab-backup" style="display: none;">
+      <!-- CARD PIANIFICAZIONE & ROTAZIONE -->
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+          <h2 class="card-title" style="margin: 0;">⏱️ Pianificazione Backup Automatici & Rotazione FIFO</h2>
+          <span id="badge-stato-backup-auto" class="badge badge-std">In caricamento...</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
+          Configura l'intervallo temporale per l'esecuzione automatica dei backup e il numero massimo di file da conservare. 
+          Al superamento del limite impostato, <strong>ogni nuovo backup eliminerà automaticamente il file più datato</strong> (politica FIFO a rotazione continua).
+        </p>
+
+        <form id="form-backup-config" onsubmit="salvaConfigBackup(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; align-items: end;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Backup Automatico</label>
+            <select id="backup-auto-attivo" class="input">
+              <option value="false">Disattivato</option>
+              <option value="true">Attivo (Pianificato)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Frequenza Esecuzione</label>
+            <select id="backup-auto-intervallo" class="input">
+              <option value="1">Ogni 1 ora (Test)</option>
+              <option value="6">Ogni 6 ore</option>
+              <option value="12">Ogni 12 ore</option>
+              <option value="24" selected>Ogni 24 ore (1 giorno)</option>
+              <option value="48">Ogni 48 ore (2 giorni)</option>
+              <option value="168">Ogni 7 giorni (1 settimana)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Max Dump Conservati (Rotazione)</label>
+            <input type="number" id="backup-auto-max" class="input" min="1" max="100" value="5" required title="Numero massimo di backup conservati">
+          </div>
+
+          <div>
+            <button type="submit" class="btn btn-primary" style="width: 100%;">💾 Salva Pianificazione</button>
+          </div>
+        </form>
+
+        <div style="margin-top: 1rem; padding: 0.75rem 1rem; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem; color: var(--text-muted); display: flex; gap: 2rem; flex-wrap: wrap;">
+          <div>Ultimo backup automatico: <strong id="info-ultimo-backup" style="color: var(--text);">Mai</strong></div>
+          <div>Prossima esecuzione stimata: <strong id="info-prossimo-backup" style="color: var(--text);">--</strong></div>
+          <div>Limite archivio attivo: <strong id="info-limite-archivio" style="color: var(--text);">5</strong> dump max</div>
+        </div>
+      </div>
+
+      <!-- CARD NEXTCLOUD WEBDAV -->
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+          <h2 class="card-title" style="margin: 0;">☁️ Sincronizzazione Remota Nextcloud (WebDAV)</h2>
+          <span id="badge-stato-nextcloud" class="badge badge-std">In caricamento...</span>
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.25rem;">
+          Invia automaticamente una copia di ogni nuovo backup su una cartella remota della tua istanza Nextcloud tramite protocollo WebDAV standard.
+          Anche la rotazione FIFO viene propagata: quando un backup locale viene rimosso per limite di ritenzione, viene rimosso anche da Nextcloud per risparmiare spazio.
+        </p>
+
+        <form id="form-nextcloud-config" onsubmit="salvaConfigNextcloud(event)" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Stato Integrazione</label>
+            <select id="nc-attivo" class="input">
+              <option value="false">Disattivato</option>
+              <option value="true">Attivo (Upload automatico)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>URL Server Nextcloud</label>
+            <input type="text" id="nc-url" class="input" placeholder="es. http://192.168.1.103:8080">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Utente Nextcloud</label>
+            <input type="text" id="nc-utente" class="input" placeholder="es. Albert">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Password / App Token</label>
+            <input type="password" id="nc-password" class="input" placeholder="Password o App Password">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0;">
+            <label>Cartella Remota WebDAV</label>
+            <input type="text" id="nc-cartella" class="input" value="Backups/Albert" placeholder="es. Backups/Albert">
+          </div>
+
+          <div style="display: flex; gap: 0.5rem;">
+            <button type="button" class="btn btn-secondary" onclick="testaConnessioneNextcloud()" style="white-space: nowrap;">🔍 Testa</button>
+            <button type="submit" class="btn btn-primary" style="white-space: nowrap;">💾 Salva</button>
+          </div>
+        </form>
+
+        <div style="margin-top: 1rem; padding: 0.75rem 1rem; background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem; color: var(--text-muted); display: flex; gap: 2rem; flex-wrap: wrap;">
+          <div>Ultimo sync remoto: <strong id="nc-info-ultimo-sync" style="color: var(--text);">Nessuno</strong></div>
+          <div>Esito: <strong id="nc-info-stato" style="color: var(--text);">--</strong></div>
+          <div>Cartella target: <code id="nc-info-cartella" style="color: var(--primary);">Backups/Albert</code></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title">Crea Nuovo Backup Manuale</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">
+            Genera un dump PostgreSQL completo immediato. Se il limite di rotazione è attivo, il backup più vecchio verrà rimosso.
+          </p>
+          <button class="btn btn-primary" onclick="creaBackup()">💾 Esegui Dump Ora</button>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Carica / Ripristina Backup</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">
+            Seleziona un file <code>.dump</code> o <code>.sql</code> per ripristinare il database.
+          </p>
+          <input type="file" id="file-ripristino" accept=".dump,.sql" class="input" style="margin-bottom: 0.75rem;">
+          <button class="btn btn-danger" onclick="ripristinaBackup()">⚠️ Carica e Ripristina</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+          <h2 class="card-title" style="margin: 0;">Archivio Backup Disponibili</h2>
+          <span id="backups-count-badge" class="badge badge-std">--</span>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Nome File</th>
+                <th>Dimensione</th>
+                <th>Data Creazione</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="backups-tbody">
+              <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Caricamento backup...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: STORAGE & RISORSE -->
+    <section id="tab-storage" style="display: none;">
+      <div class="grid-3">
+        <div class="card">
+          <h2 class="card-title">💽 Spazio Disco Host</h2>
+          <div style="font-size: 1.8rem; font-weight: 700; margin: 0.5rem 0;" id="storage-perc">--%</div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="storage-bar" style="width: 0%;"></div>
+          </div>
+          <p style="font-size: 0.85rem; color: var(--text-muted);" id="storage-details">Usato: -- / Totale: --</p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">🗄️ Dimensione Database</h2>
+          <div style="font-size: 1.8rem; font-weight: 700; margin: 0.5rem 0; color: #38bdf8;" id="db-size">--</div>
+          <p style="font-size: 0.85rem; color: var(--text-muted);">PostgreSQL <code>albert_app</code></p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">📦 Cartella Backup</h2>
+          <div style="font-size: 1.8rem; font-weight: 700; margin: 0.5rem 0; color: #a78bfa;" id="backups-size">--</div>
+          <p style="font-size: 0.85rem; color: var(--text-muted);" id="backups-count">-- file archiviati</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: PIANI & BUONI SCONTO -->
+    <section id="tab-piani" style="display: none;">
+      <div class="grid-2">
+        <div class="card">
+          <h2 class="card-title">Configurazione Prezzi Abbonamento</h2>
+          <form onsubmit="salvaPiani(event)">
+            <div class="form-group">
+              <label>Costo Abbonamento Mensile (€)</label>
+              <input type="number" id="piano-mensile" class="input" step="0.01" min="0" required>
+            </div>
+            <div class="form-group">
+              <label>Costo Abbonamento Annuale (€)</label>
+              <input type="number" id="piano-annuale" class="input" step="0.01" min="0" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Salva Piani</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">Crea Nuovo Buono Sconto</h2>
+          <form onsubmit="creaBuono(event)">
+            <div class="form-group">
+              <label>Codice Sconto</label>
+              <input type="text" id="buono-codice" class="input" placeholder="es. ESTATE2026" required>
+            </div>
+            <div class="form-group">
+              <label>Tipo di Sconto</label>
+              <select id="buono-tipo">
+                <option value="percentuale">Percentuale (%)</option>
+                <option value="fisso">Importo Fisso (€)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Valore</label>
+              <input type="number" id="buono-valore" class="input" step="0.01" min="0.01" placeholder="es. 20 oppure 5.00" required>
+            </div>
+            <button type="submit" class="btn btn-success">+ Aggiungi Buono</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Buoni Sconto Attivi e Configurati</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Codice</th>
+                <th>Tipo</th>
+                <th>Valore</th>
+                <th>Stato</th>
+                <th>Azioni</th>
+              </tr>
+            </thead>
+            <tbody id="buoni-tbody">
+              <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Nessun buono configurato.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    let utentiCache = [];
+    let tabCorrente = 'utenti';
+
+    const TAB_INFO = {
+      utenti: { title: '👥 Gestione Utenti', desc: 'Visualizza gli utenti registrati e assegna lo status VIP.' },
+      notifiche: { title: '📢 Trasmissione Notifiche', desc: 'Invia comunicazioni a tutti, standard, VIP o email mirate.' },
+      backup: { title: '💾 Backup & Ripristino', desc: 'Crea e scarica copie di sicurezza del database o esegui un ripristino.' },
+      storage: { title: '📊 Monitor Risorse & Storage', desc: 'Controlla l\'utilizzo del disco, della cartella backup e del database.' },
+      piani: { title: '💳 Piani & Buoni Sconto', desc: 'Configura i costi futuri di abbonamento e genera coupon promozionali.' },
+    };
+
+    function mostraAlert(msg, tipo = 'success') {
+      const b = document.getElementById('alert-box');
+      b.className = tipo === 'success' ? 'alert alert-success' : 'alert alert-error';
+      b.textContent = msg;
+      b.style.display = 'block';
+      setTimeout(() => { b.style.display = 'none'; }, 4000);
+    }
+
+    function mostraTab(tab) {
+      tabCorrente = tab;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+
+      document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
+      document.getElementById('tab-' + tab).style.display = 'block';
+
+      document.getElementById('tab-title').textContent = TAB_INFO[tab].title;
+      document.getElementById('tab-desc').textContent = TAB_INFO[tab].desc;
+
+      aggiornaDatiTabCorrente();
+    }
+
+    function aggiornaDatiTabCorrente() {
+      if (tabCorrente === 'utenti') caricaUtenti();
+      else if (tabCorrente === 'backup') caricaBackups();
+      else if (tabCorrente === 'storage') caricaStorage();
+      else if (tabCorrente === 'piani') caricaPianiEBuoni();
+    }
+
+    // ── UTENTI ──
+    async function caricaUtenti() {
+      try {
+        const res = await fetch('/api/utenti/');
+        if (!res.ok) throw new Error('Errore HTTP ' + res.status);
+        utentiCache = await res.json();
+        renderUtenti(utentiCache);
+      } catch (err) {
+        mostraAlert('Impossibile caricare gli utenti: ' + err.message, 'error');
+      }
+    }
+
+    function renderUtenti(utenti) {
+      const tbody = document.getElementById('utenti-tbody');
+      if (utenti.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Nessun utente trovato.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = utenti.map(u => `
+        <tr>
+          <td><strong>#${u.id_utente}</strong></td>
+          <td>${u.nome || ''}</td>
+          <td>${u.cognome || ''}</td>
+          <td>${u.email}</td>
+          <td>
+            <span class="badge ${u.is_vip ? 'badge-vip' : 'badge-std'}">
+              ${u.is_vip ? '⭐ VIP' : 'STANDARD'}
+            </span>
+          </td>
+          <td>
+            <label class="switch">
+              <input type="checkbox" ${u.is_vip ? 'checked' : ''} onchange="toggleVip(${u.id_utente}, this.checked)">
+              <span class="slider"></span>
+            </label>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function filtraUtenti() {
+      const q = document.getElementById('search-utenti').value.toLowerCase();
+      const filtrati = utentiCache.filter(u =>
+        (u.nome && u.nome.toLowerCase().includes(q)) ||
+        (u.cognome && u.cognome.toLowerCase().includes(q)) ||
+        (u.email && u.email.toLowerCase().includes(q))
+      );
+      renderUtenti(filtrati);
+    }
+
+    async function toggleVip(id, isVip) {
+      try {
+        const res = await fetch(`/api/utenti/${id}/vip`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ is_vip: isVip })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Errore');
+        mostraAlert(data.message);
+        caricaUtenti();
+      } catch (err) {
+        mostraAlert(err.message, 'error');
+        caricaUtenti();
+      }
+    }
+
+    // ── NOTIFICHE ──
+    function gestisciCambioTarget() {
+      const t = document.getElementById('notif-target').value;
+      document.getElementById('group-custom-emails').style.display = t === 'personalizzato' ? 'flex' : 'none';
+    }
+
+    async function inviaNotifica(e) {
+      e.preventDefault();
+      const target = document.getElementById('notif-target').value;
+      const emails = document.getElementById('notif-emails').value;
+      const titolo = document.getElementById('notif-titolo').value;
+      const messaggio = document.getElementById('notif-messaggio').value;
+
+      try {
+        const res = await fetch('/api/notifiche/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            target,
+            email_destinatari: emails,
+            titolo,
+            messaggio
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Errore');
+        mostraAlert(data.message);
+        document.getElementById('notif-titolo').value = '';
+        document.getElementById('notif-messaggio').value = '';
+      } catch (err) {
+        mostraAlert(err.message, 'error');
+      }
+    }
+
+    // ── BACKUP ──
+    async function caricaBackups() {
+      try {
+        caricaConfigNextcloud();
+
+        // 1. Carica configurazione pianificazione
+        const resConfig = await fetch('/api/backup/config');
+        if (resConfig.ok) {
+          const cfg = await resConfig.json();
+          document.getElementById('backup-auto-attivo').value = cfg.attivo ? 'true' : 'false';
+          document.getElementById('backup-auto-intervallo').value = String(cfg.intervallo_ore);
+          document.getElementById('backup-auto-max').value = cfg.max_conservati;
+
+          const badge = document.getElementById('badge-stato-backup-auto');
+          if (cfg.attivo) {
+            badge.className = 'badge badge-success';
+            badge.textContent = `Attivo (ogni ${cfg.intervallo_ore}h)`;
+          } else {
+            badge.className = 'badge badge-std';
+            badge.textContent = 'Disattivato';
+          }
+
+          document.getElementById('info-ultimo-backup').textContent = cfg.ultimo_backup || 'Nessuno';
+          document.getElementById('info-prossimo-backup').textContent = cfg.prossimo_backup_stimato || (cfg.attivo ? 'Alla prossima verifica' : '--');
+          document.getElementById('info-limite-archivio').textContent = cfg.max_conservati;
+        }
+
+        // 2. Carica elenco file backup
+        const resList = await fetch('/api/backup/lista');
+        const list = await resList.json();
+        const tbody = document.getElementById('backups-tbody');
+        const maxConservati = parseInt(document.getElementById('backup-auto-max').value) || 5;
+        const countBadge = document.getElementById('backups-count-badge');
+        countBadge.textContent = `${list.length} di max ${maxConservati} conservati`;
+
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Nessun backup trovato nella cartella.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = list.map(b => `
+          <tr>
+            <td><code>${b.nome_file}</code></td>
+            <td>${b.dimensione_formattata}</td>
+            <td>${b.data_creazione}</td>
+            <td>
+              <div style="display: flex; gap: 0.5rem;">
+                <a href="/api/backup/scarica/${encodeURIComponent(b.nome_file)}" class="btn btn-primary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;" download>
+                  ⬇️ Scarica
+                </a>
+                <button onclick="eliminaBackup('${b.nome_file}')" class="btn btn-danger" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">
+                  🗑️ Elimina
+                </button>
+              </div>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        mostraAlert('Errore caricamento backup: ' + err.message, 'error');
+      }
+    }
+
+    async function salvaConfigBackup(e) {
+      e.preventDefault();
+      const attivo = document.getElementById('backup-auto-attivo').value === 'true';
+      const intervallo_ore = parseInt(document.getElementById('backup-auto-intervallo').value);
+      const max_conservati = parseInt(document.getElementById('backup-auto-max').value);
+
+      try {
+        const res = await fetch('/api/backup/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ attivo, intervallo_ore, max_conservati })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Errore salvataggio configurazione');
+        let msg = data.message;
+        if (data.eliminati_per_rotazione && data.eliminati_per_rotazione.length > 0) {
+          msg += ` (Rimossi ${data.eliminati_per_rotazione.length} vecchi dump per rotazione)`;
+        }
+        mostraAlert(msg);
+        caricaBackups();
+      } catch (err) {
+        mostraAlert(err.message, 'error');
+      }
+    }
+
+    async function eliminaBackup(nomeFile) {
+      if (!confirm(`Sei sicuro di voler eliminare definitivamente il file di backup ${nomeFile}?`)) {
+        return;
+      }
+      try {
+        const res = await fetch('/api/backup/' + encodeURIComponent(nomeFile), {
+          method: 'DELETE'
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Errore eliminazione');
+        mostraAlert(data.message);
+        caricaBackups();
+      } catch (err) {
+        mostraAlert(err.message, 'error');
+      }
+    }
+
+    // ── NEXTCLOUD CONFIG ──
+    async function caricaConfigNextcloud() {
+      try {
+        const res = await fetch('/api/backup/nextcloud');
+        if (!res.ok) return;
+        const cfg = await res.json();
+        document.getElementById('nc-attivo').value = cfg.abilitato ? 'true' : 'false';
+        document.getElementById('nc-url').value = cfg.url || '';
+        document.getElementById('nc-utente').value = cfg.utente || '';
+        document.getElementById('nc-cartella').value = cfg.cartella || 'Backups/Albert';
+        if (cfg.password_impostata) {
+          document.getElementById('nc-password').placeholder = '•••••••• (Salvata nel sistema)';
+          document.getElementById('nc-password').value = '';
+        } else {
+          document.getElementById('nc-password').placeholder = 'Password o App Password';
+        }
+
+        const badge = document.getElementById('badge-stato-nextcloud');
+        if (cfg.abilitato) {
+          badge.className = 'badge badge-success';
+          badge.textContent = 'Attivo (WebDAV)';
+        } else {
+          badge.className = 'badge badge-std';
+          badge.textContent = 'Disattivato';
+        }
+
+        document.getElementById('nc-info-ultimo-sync').textContent = cfg.ultimo_sync || 'Nessuno';
+        document.getElementById('nc-info-stato').textContent = cfg.ultimo_stato || '--';
+        document.getElementById('nc-info-cartella').textContent = cfg.cartella || 'Backups/Albert';
+      } catch (err) {
+        console.warn('Errore lettura config Nextcloud:', err);
+      }
+    }
+
+    async function salvaConfigNextcloud(e) {
+      e.preventDefault();
+      const abilitato = document.getElementById('nc-attivo').value === 'true';
+      const url = document.getElementById('nc-url').value.trim();
+      const utente = document.getElementById('nc-utente').value.trim();
+      const password = document.getElementById('nc-password').value;
+      const cartella = document.getElementById('nc-cartella').value.trim() || 'Backups/Albert';
+
+      try {
+        const res = await fetch('/api/backup/nextcloud', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            abilitato,
+            url,
+            utente,
+            password: password ? password : null,
+            cartella
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Errore salvataggio Nextcloud');
+        mostraAlert(data.message);
+        caricaConfigNextcloud();
+      } catch (err) {
+        mostraAlert(err.message, 'error');
+      }
+    }
+
+    async function testaConnessioneNextcloud() {
+      const url = document.getElementById('nc-url').value.trim();
+      const utente = document.getElementById('nc-utente').value.trim();
+      const password = document.getElementById('nc-password').value;
+
+      try {
+        mostraAlert('Verifica connessione WebDAV a Nextcloud in corso...', 'success');
+        const res = await fetch('/api/backup/nextcloud/test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: url || null,
+            utente: utente || null,
+            password: password ? password : null
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Test fallito');
+        mostraAlert(data.message, 'success');
+      } catch (err) {
+        mostraAlert(err.message, 'error');
+      }
+    }
+
+    async function creaBackup() {
+      try {
+        mostraAlert('Creazione dump del database in corso...', 'success');
+        const res = await fetch('/api/backup/crea', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Errore');
+        mostraAlert(data.message);
+        caricaBackups();
+      } catch (err) {
+        mostraAlert(err.message, 'error');
+      }
+    }
+
+    async function ripristinaBackup() {
+      const fileInput = document.getElementById('file-ripristino');
+      if (!fileInput.files.length) {
+        alert('Seleziona prima un file .dump o .sql!');
+        return;
+      }
+      if (!confirm('ATTENZIONE: Il ripristino sovrascriverà i dati correnti del database. Vuoi continuare?')) {
+        return;
+      }
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      try {
+        mostraAlert('Ripristino in corso, attendere...', 'success');
+        const res = await fetch('/api/backup/ripristina', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Errore');
+        mostraAlert(data.message);
+        fileInput.value = '';
+        caricaBackups();
+      } catch (err) {
+        mostraAlert(err.message, 'error');
+      }
+    }
+
+    // ── STORAGE ──
+    async function caricaStorage() {
+      try {
+        const res = await fetch('/api/sistema/storage');
+        const d = await res.json();
+        document.getElementById('storage-perc').textContent = d.disco.percentuale_uso + '%';
+        document.getElementById('storage-bar').style.width = d.disco.percentuale_uso + '%';
+        document.getElementById('storage-details').textContent = `Usato: ${d.disco.usato_formattato} / Totale: ${d.disco.totale_formattato} (${d.disco.libero_formattato} liberi)`;
+        document.getElementById('db-size').textContent = d.database.dimensione_formattata;
+        document.getElementById('backups-size').textContent = d.backup.dimensione_formattata;
+        document.getElementById('backups-count').textContent = `${d.backup.conteggio_file} file archiviati`;
+      } catch (err) {
+        mostraAlert('Errore lettura metriche storage: ' + err.message, 'error');
+      }
+    }
+
+    // ── PIANI & BUONI ──
+    async function caricaPianiEBuoni() {
+      try {
+        const [rPiani, rBuoni] = await Promise.all([
+          fetch('/api/impostazioni/piani').then(r => r.json()),
+          fetch('/api/impostazioni/buoni-sconto').then(r => r.json())
+        ]);
+        document.getElementById('piano-mensile').value = rPiani.costo_mensile;
+        document.getElementById('piano-annuale').value = rPiani.costo_annuale;
+
+        const tbody = document.getElementById('buoni-tbody');
+        if (!rBuoni.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Nessun buono sconto presente.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rBuoni.map(b => `
+          <tr>
+            <td><strong>${b.codice}</strong></td>
+            <td>${b.tipo === 'percentuale' ? 'Percentuale' : 'Fisso'}</td>
+            <td>${b.valore} ${b.tipo === 'percentuale' ? '%' : '€'}</td>
+            <td>
+              <span class="badge ${b.attivo ? 'badge-success' : 'badge-danger'}">
+                ${b.attivo ? 'Attivo' : 'Disattivato'}
+              </span>
+            </td>
+            <td>
+              <button class="btn btn-primary" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" onclick="toggleBuono(${b.id_buono})">
+                ${b.attivo ? 'Disattiva' : 'Attiva'}
+              </button>
+              <button class="btn btn-danger" style="padding: 0.25rem 0.5rem; font-size: 0.8rem;" onclick="eliminaBuono(${b.id_buono})">
+                🗑️
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        mostraAlert('Errore caricamento impostazioni: ' + err.message, 'error');
+      }
+    }
+
+    async function salvaPiani(e) {
+      e.preventDefault();
+      try {
+        const res = await fetch('/api/impostazioni/piani', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            costo_mensile: parseFloat(document.getElementById('piano-mensile').value),
+            costo_annuale: parseFloat(document.getElementById('piano-annuale').value)
+          })
+        });
+        const d = await res.json();
+        mostraAlert(d.message);
+      } catch (err) { mostraAlert(err.message, 'error'); }
+    }
+
+    async function creaBuono(e) {
+      e.preventDefault();
+      try {
+        const res = await fetch('/api/impostazioni/buoni-sconto', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            codice: document.getElementById('buono-codice').value,
+            tipo: document.getElementById('buono-tipo').value,
+            valore: parseFloat(document.getElementById('buono-valore').value)
+          })
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || 'Errore');
+        mostraAlert(d.message);
+        document.getElementById('buono-codice').value = '';
+        document.getElementById('buono-valore').value = '';
+        caricaPianiEBuoni();
+      } catch (err) { mostraAlert(err.message, 'error'); }
+    }
+
+    async function toggleBuono(id) {
+      try {
+        const res = await fetch(`/api/impostazioni/buoni-sconto/${id}/toggle`, { method: 'PATCH' });
+        const d = await res.json();
+        mostraAlert(d.message);
+        caricaPianiEBuoni();
+      } catch (err) { mostraAlert(err.message, 'error'); }
+    }
+
+    async function eliminaBuono(id) {
+      if (!confirm('Eliminare definitivamente questo buono sconto?')) return;
+      try {
+        const res = await fetch(`/api/impostazioni/buoni-sconto/${id}`, { method: 'DELETE' });
+        const d = await res.json();
+        mostraAlert(d.message);
+        caricaPianiEBuoni();
+      } catch (err) { mostraAlert(err.message, 'error'); }
+    }
+
+    // Inizializzazione
+    caricaUtenti();
+  </script>
+</body>
+</html>

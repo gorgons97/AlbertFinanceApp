@@ -23,8 +23,10 @@ services:
     container_name: albert_backend
     ports:
       - "8001:8000"
+      - "${ADMIN_PORT:-8002}:${ADMIN_PORT:-8002}"
     volumes:
       - ./backend_python:/app
+      - ${BACKUPS_HOST_PATH:-./backups}:/backups
     depends_on:
       db:
         condition: service_healthy
@@ -33,6 +35,14 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       SECRET_KEY: ${SECRET_KEY}
       CORS_ORIGINS: ${CORS_ORIGINS}
+      ADMIN_PORT: ${ADMIN_PORT:-8002}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+      NEXTCLOUD_BACKUP_ENABLED: ${NEXTCLOUD_BACKUP_ENABLED:-false}
+      NEXTCLOUD_URL: ${NEXTCLOUD_URL:-}
+      NEXTCLOUD_USER: ${NEXTCLOUD_USER:-}
+      NEXTCLOUD_PASSWORD: ${NEXTCLOUD_PASSWORD:-}
+      NEXTCLOUD_FOLDER: ${NEXTCLOUD_FOLDER:-Backups/Albert}
 
   frontend:
     build:

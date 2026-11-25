@@ -64,6 +64,7 @@ class Utente(Base):
     cognome        = Column(String, index=True)
     email          = Column(String, unique=True, index=True)
     password_hash  = Column(String, nullable=True)
+    is_vip         = Column(Boolean, nullable=False, default=False)
     data_creazione = Column(DateTime(timezone=True), server_default=func.now())
 
     # Relazioni
@@ -192,3 +193,23 @@ class TransazionePeriodica(Base):
     portafoglio              = relationship("Portafoglio", foreign_keys=[id_portafoglio], back_populates="transazioni_periodiche")
     portafoglio_destinazione = relationship("Portafoglio", foreign_keys=[id_portafoglio_destinazione])
     categoria                = relationship("Categoria", back_populates="transazioni_periodiche")
+
+
+class ImpostazioneSistema(Base):
+    __tablename__ = "impostazioni_sistema"
+
+    chiave             = Column(String(100), primary_key=True)
+    valore             = Column(Text, nullable=False)
+    descrizione        = Column(Text, nullable=True)
+    data_aggiornamento = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class BuonoSconto(Base):
+    __tablename__ = "buoni_sconto"
+
+    id_buono       = Column(Integer, primary_key=True, index=True)
+    codice         = Column(String(50), unique=True, index=True, nullable=False)
+    tipo           = Column(String(20), nullable=False, default="percentuale")  # 'percentuale' o 'fisso'
+    valore         = Column(Numeric(10, 2), nullable=False)
+    attivo         = Column(Boolean, nullable=False, default=True)
+    data_creazione = Column(DateTime(timezone=True), server_default=func.now())

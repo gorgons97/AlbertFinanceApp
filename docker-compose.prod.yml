@@ -33,15 +33,27 @@ services:
   backend:
     build: ./backend_python
     container_name: albert_backend
-    # nessuna porta pubblica: raggiungibile solo via rete docker
+    # Porta admin accessibile solo internamente (non proxata da nginx)
+    ports:
+      - "${ADMIN_PORT:-8002}:${ADMIN_PORT:-8002}"
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
+    volumes:
+      - ${BACKUPS_HOST_PATH:-./backups}:/backups
     environment:
       DATABASE_URL: postgresql://albert:${POSTGRES_PASSWORD}@db:5432/albert_app
       SECRET_KEY: ${SECRET_KEY}
       CORS_ORIGINS: ${CORS_ORIGINS}
+      ADMIN_PORT: ${ADMIN_PORT:-8002}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+      NEXTCLOUD_BACKUP_ENABLED: ${NEXTCLOUD_BACKUP_ENABLED:-false}
+      NEXTCLOUD_URL: ${NEXTCLOUD_URL:-}
+      NEXTCLOUD_USER: ${NEXTCLOUD_USER:-}
+      NEXTCLOUD_PASSWORD: ${NEXTCLOUD_PASSWORD:-}
+      NEXTCLOUD_FOLDER: ${NEXTCLOUD_FOLDER:-Backups/Albert}
 
   frontend:
     build:
