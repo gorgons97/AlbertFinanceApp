@@ -1,6 +1,7 @@
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Header
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from pydantic import BaseModel
 from datetime import datetime, timezone, timedelta
 import os
@@ -114,10 +115,18 @@ def get_current_user(
         email_clean = str(token_email).strip().lower()
         utente = db.query(Utente).filter(Utente.email.ilike(email_clean)).first()
         if utente:
-            utente.supabase_uid = user_sub_str
-            db.commit()
-            db.refresh(utente)
-            return utente
+            try:
+                utente.supabase_uid = user_sub_str
+                db.commit()
+                db.refresh(utente)
+                return utente
+            except IntegrityError:
+                db.rollback()
+                utente = db.query(Utente).filter(
+                    (Utente.supabase_uid == user_sub_str) | (Utente.email.ilike(email_clean))
+                ).first()
+                if utente:
+                    return utente
 
         # 4. Nuovo utente registrato tramite GoTrue: creiamo profilo Utente locale e portafoglio Generale
         user_meta = payload.get("user_metadata") or {}
@@ -134,24 +143,33 @@ def get_current_user(
         nome = (nome or email_clean.split("@")[0]).strip().capitalize()
         cognome = (cognome or "").strip().capitalize()
 
-        nuovo_utente = Utente(
-            supabase_uid=user_sub_str,
-            email=email_clean,
-            nome=nome,
-            cognome=cognome,
-        )
-        db.add(nuovo_utente)
-        db.flush()
+        try:
+            nuovo_utente = Utente(
+                supabase_uid=user_sub_str,
+                email=email_clean,
+                nome=nome,
+                cognome=cognome,
+            )
+            db.add(nuovo_utente)
+            db.flush()
 
-        from .portafogli import crea_portafogli_base_per_utente
-        crea_portafogli_base_per_utente(db, nuovo_utente, lingua=lingua)
+            from .portafogli import crea_portafogli_base_per_utente
+            crea_portafogli_base_per_utente(db, nuovo_utente, lingua=lingua)
 
-        from .categorie import crea_categorie_base_per_utente
-        crea_categorie_base_per_utente(db, nuovo_utente.id_utente, lingua=lingua)
+            from .categorie import crea_categorie_base_per_utente
+            crea_categorie_base_per_utente(db, nuovo_utente.id_utente, lingua=lingua)
 
-        db.commit()
-        db.refresh(nuovo_utente)
-        return nuovo_utente
+            db.commit()
+            db.refresh(nuovo_utente)
+            return nuovo_utente
+        except IntegrityError:
+            db.rollback()
+            utente = db.query(Utente).filter(
+                (Utente.supabase_uid == user_sub_str) | (Utente.email.ilike(email_clean))
+            ).first()
+            if utente:
+                return utente
+            raise HTTPException(status_code=401, detail="Utente non trovato")
 
     raise HTTPException(status_code=401, detail="Utente non trovato")
 
@@ -208,7 +226,7 @@ def registra_utente(user: UserCreate, db: Session = Depends(get_db)):
 @router.post("/login", response_model=Token)
 def login_utente(login: LoginRequest, db: Session = Depends(get_db)):
     utente = db.query(Utente).filter(Utente.email == login.email).first()
-    if not utente:
+    if not utente or not utente.password_hash:
         raise HTTPException(status_code=401, detail="Credenziali non valide")
 
     if not pwd_context.verify(login.password, utente.password_hash):
@@ -244,6 +262,11 @@ def change_password(
     user: Utente = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if not user.password_hash:
+        raise HTTPException(
+            status_code=400,
+            detail="Account registrato tramite provider esterno: nessuna password locale impostata",
+        )
     if not pwd_context.verify(data.password_attuale, user.password_hash):
         raise HTTPException(status_code=400, detail="Password attuale non corretta")
 
